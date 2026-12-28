@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Java 程序设计 · 3天期末复习计划 & 分章节交互刷题程序</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Header -->
+    <header class="mobile-header">
+      <button id="menuToggleBtn" class="icon-btn" aria-label="展开导航">☰</button>
+      <span class="mobile-title">Java 3天期末冲刺</span>
+      <button id="mobileThemeBtn" class="icon-btn" aria-label="切换深浅主题">🌙</button>
+    </header>
+
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">☕</div>
+        <div>
+          <div class="brand-title">Java 期末 3 天冲刺</div>
+          <div class="brand-sub">同步 12 讲课件 + review-a</div>
+        </div>
+      </div>
+
+      <div class="overall-card" id="overallStatsCard">
+        <div class="overall-row">
+          <span>总刷题进度</span>
+          <strong id="overallDoneText">0 / 166</strong>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="overallProgressBar" style="width: 0%"></div>
+        </div>
+        <div class="overall-meta">
+          <span id="overallAccText">正确率 --</span>
+          <span id="overallPlanText">计划 0/24</span>
+        </div>
+      </div>
+
+      <nav class="nav-section">
+        <div class="nav-label">复习工作台</div>
+        <button class="nav-item active" data-view="plan">
+          <span class="nav-icon">📅</span>
+          <span class="nav-text">3 天复习计划</span>
+        </button>
+        <button class="nav-item" data-view="blueprint">
+          <span class="nav-icon">🗺</span>
+          <span class="nav-text">考点溯源 &amp; 资料下载</span>
+        </button>
+        <button class="nav-item" data-jump-past="PAST">
+          <span class="nav-icon">🔥</span>
+          <span class="nav-text">往年真题演练</span>
+          <span class="badge badge-warning">28题</span>
+        </button>
+        <button class="nav-item" data-view="mock">
+          <span class="nav-icon">🎯</span>
+          <span class="nav-text">100分全真模拟卷</span>
+        </button>
+        <button class="nav-item" data-view="wrong">
+          <span class="nav-icon">📕</span>
+          <span class="nav-text">智能错题本</span>
+          <span class="badge badge-danger" id="wrongCountBadge">0</span>
+        </button>
+        <button class="nav-item" data-view="cheatsheet">
+          <span class="nav-icon">⚡</span>
+          <span class="nav-text">考前速查卡</span>
+        </button>
+      </nav>
+
+      <div class="nav-section chapters-nav" id="sidebarChapters">
+        <!-- Rendered by app.js -->
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="themeToggleBtn" class="btn btn-ghost btn-sm" title="切换深色/浅色主题">🌙 深色模式</button>
+        <button id="exportBtn" class="btn btn-ghost btn-sm" title="导出本地进度备份">💾 备份</button>
+        <button id="importBtn" class="btn btn-ghost btn-sm" title="导入本地进度备份">📂 恢复</button>
+        <button id="resetAllBtn" class="btn btn-ghost btn-sm text-danger" title="清空全部记录">🗑 重置</button>
+        <input type="file" id="importFileInput" accept=".json" style="display:none" />
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content" id="mainContent">
+      <!-- Views dynamically rendered by app.js -->
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Data & App Scripts (classic scripts for zero-server file:// compatibility) -->
+  <script src="assets/data-plan.js"></script>
+  <script src="assets/data-day1.js"></script>
+  <script src="assets/data-day2.js"></script>
+  <script src="assets/data-day3.js"></script>
+  <script src="assets/data-past.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
