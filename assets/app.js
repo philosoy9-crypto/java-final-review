@@ -4,13 +4,21 @@
 
   const DEFAULT_STATE = {
     theme: 'light',
-    activeView: 'plan', // 'plan' | 'chapter' | 'wrong' | 'mock' | 'cheatsheet'
+    activeView: 'plan', // 'plan' | 'objective' | 'generator' | 'templates' | 'blueprint' | 'chapter' | 'wrong' | 'mock' | 'cheatsheet'
     activeDay: 'day1',
     activeChapter: 'L01',
     quizMode: 'practice', // 'practice' | 'test'
     filter: 'all',
     objFilter: 'all',
     objAutoNext: false,
+    shuffleOptions: true,
+    shuffleSeed: 1,
+    genCategory: 'all',
+    genAutoNext: false,
+    activeTemplate: 'TPL-1',
+    templateCloze: {},
+    templatePassed: {},
+    showLibrarySprint: true,
     showKeyPoints: true,
     checkedTasks: {},
     answers: {}, // qId -> { value, correct, revealed, userCode, rubricChecked }
@@ -27,6 +35,18 @@
   let traceUnitFilter = 'all';
   let objShuffledIds = null;
   let objIndex = 0;
+
+  // Random MCQ Generator runtime state
+  let genMode = 'single'; // 'single' | 'batch'
+  let genCurrentQ = null;
+  let genCurrentAns = null;
+  let genStats = { done: 0, correct: 0, streak: 0, bestStreak: 0 };
+  let genBatch = null;
+
+  // Guided Coding Templates runtime state
+  let tplClozeChecked = {};
+  let tplVarStep = {};
+  let tplVarShowCode = {};
 
   // Mock exam runtime state
   let mockSession = null;
@@ -380,6 +400,51 @@
     $('#sidebarOverlay').classList.remove('open');
   }
 
+  // ==================== OPTION SHUFFLER HELPERS ====================
+  function getDisplayOptions(q, context) {
+    const rawOpts = Array.isArray(q.options) ? q.options : [];
+    const identity = {
+      options: rawOpts,
+      answer: q.answer,
+      origIndices: rawOpts.map((_, i) => i)
+    };
+    if (context === 'generator' || context === 'generator_batch') return identity;
+    if (q.type !== 'single' || rawOpts.length <= 2) return identity;
+    if (!state.shuffleOptions || !window.JAVA_MCQ_GEN) return identity;
+    return window.JAVA_MCQ_GEN.shuffleOptionsFor(q, state.shuffleSeed || 1);
+  }
+
+  function renderShuffleControlsHtml() {
+    return `
+      <div class="pill-group" style="align-items:center;">
+        <label class="toggle-chip" title="自动打乱单选题 A/B/C/D 选项顺序，防止背选项位置">
+          <input type="checkbox" class="js-shuffle-opt-chk" ${state.shuffleOptions ? 'checked' : ''} />
+          <span>🔀 打乱选项</span>
+        </label>
+        ${state.shuffleOptions ? `<button type="button" class="btn btn-sm js-reshuffle-opt-btn" title="立刻重新随机排列全部单选题选项">🎲 重排</button>` : ''}
+      </div>
+    `;
+  }
+
+  function bindShuffleControls(root) {
+    root.querySelectorAll('.js-shuffle-opt-chk').forEach((chk) => {
+      chk.addEventListener('change', (e) => {
+        state.shuffleOptions = e.target.checked;
+        saveState();
+        showToast(state.shuffleOptions ? '已开启：全局随机打乱单选 A/B/C/D 选项顺序！' : '已关闭选项打乱，恢复题库原顺序');
+        render();
+      });
+    });
+    root.querySelectorAll('.js-reshuffle-opt-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.shuffleSeed = ((state.shuffleSeed || 1) % 99999) + 1;
+        saveState();
+        showToast('已重新随机打乱全部 A/B/C/D 选项顺序！');
+        render();
+      });
+    });
+  }
+
   // ==================== VIEW ROUTER ====================
   function render() {
     renderSidebar();
@@ -388,6 +453,10 @@
       renderPlanView(main);
     } else if (state.activeView === 'objective') {
       renderObjectiveView(main);
+    } else if (state.activeView === 'generator') {
+      renderGeneratorView(main);
+    } else if (state.activeView === 'templates') {
+      renderTemplatesView(main);
     } else if (state.activeView === 'blueprint') {
       renderBlueprintView(main);
     } else if (state.activeView === 'chapter') {
@@ -468,18 +537,59 @@
       `;
     }).join('');
 
+    const sprint = DATA.librarySprint;
+    let sprintHtml = '';
+    if (sprint && Array.isArray(sprint.blocks)) {
+      const sDone = sprint.blocks.filter((b) => state.checkedTasks[b.id]).length;
+      const blocksHtml = sprint.blocks.map((b) => {
+        const chk = !!state.checkedTasks[b.id];
+        return `
+          <label class="sprint-item ${chk ? 'done' : ''}">
+            <input type="checkbox" data-task-id="${b.id}" ${chk ? 'checked' : ''} />
+            <div>
+              <div class="sprint-time">${escapeHtml(b.time)}</div>
+              <div class="sprint-title">${escapeHtml(b.title)}</div>
+              <div class="sprint-detail">${formatInline(b.detail)}</div>
+            </div>
+          </label>
+        `;
+      }).join('');
+      sprintHtml = `
+        <section class="library-sprint-card">
+          <div class="sprint-header">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                <strong style="font-size:16.5px;">${escapeHtml(sprint.title)}</strong>
+                <span class="badge ${sDone === sprint.blocks.length ? 'badge-success' : 'badge-primary'}">打卡 ${sDone}/${sprint.blocks.length}</span>
+              </div>
+              <div style="font-size:13px;color:var(--text-muted);">${escapeHtml(sprint.subtitle)}</div>
+            </div>
+            <div class="pill-group">
+              <button type="button" class="btn btn-sm btn-primary" id="sprintGoGenBtn">🎲 无限随机生成器</button>
+              <button type="button" class="btn btn-sm" id="sprintGoTplBtn">🧩 编程保底模板</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="toggleSprintBtn">${state.showLibrarySprint ? '收起 ▲' : '展开 ▼'}</button>
+            </div>
+          </div>
+          ${state.showLibrarySprint ? `<div class="sprint-grid">${blocksHtml}</div>` : ''}
+        </section>
+      `;
+    }
+
     root.innerHTML = `
       <div class="page-header">
         <div>
           <h1 class="page-title">📅 Java 程序设计 · 3 天同步复习计划（真题强化版）</h1>
-          <p class="page-desc">对齐 12 讲正课 + review-a + 北工大往年真题（共 14 章、${DATA.questions.length} 题），勾选进度自动保存。</p>
+          <p class="page-desc">对齐 12 讲正课 + review-a + 北工大往年真题（共 14 章、${DATA.questions.length} 题 + 无限随机单选 + 4 套编程保底模板），勾选进度自动保存。</p>
         </div>
         <div class="pill-group">
           <button class="btn btn-success" id="quickObjBtn">🛡️ 客观题抢分专场</button>
-          <button class="btn" id="quickOpenPastBtn">🔥 往年真题演练</button>
+          <button class="btn" id="quickGenBtn">🎲 无限随机单选</button>
+          <button class="btn" id="quickTplBtn">🧩 编程保底引导</button>
           <button class="btn btn-primary" id="quickStartMockBtn">🎯 100分全真模拟卷</button>
         </div>
       </div>
+
+      ${sprintHtml}
 
       <div class="day-tabs">${dayTabsHtml}</div>
 
@@ -529,14 +639,50 @@
         render();
       });
     }
-    const quickPast = $('#quickOpenPastBtn');
-    if (quickPast) {
-      quickPast.addEventListener('click', () => openChapter('PAST'));
+    const quickGen = $('#quickGenBtn');
+    if (quickGen) {
+      quickGen.addEventListener('click', () => {
+        state.activeView = 'generator';
+        saveState();
+        render();
+      });
+    }
+    const quickTpl = $('#quickTplBtn');
+    if (quickTpl) {
+      quickTpl.addEventListener('click', () => {
+        state.activeView = 'templates';
+        saveState();
+        render();
+      });
     }
     const quickObj = $('#quickObjBtn');
     if (quickObj) {
       quickObj.addEventListener('click', () => {
         state.activeView = 'objective';
+        saveState();
+        render();
+      });
+    }
+    const sprintGen = $('#sprintGoGenBtn');
+    if (sprintGen) {
+      sprintGen.addEventListener('click', () => {
+        state.activeView = 'generator';
+        saveState();
+        render();
+      });
+    }
+    const sprintTpl = $('#sprintGoTplBtn');
+    if (sprintTpl) {
+      sprintTpl.addEventListener('click', () => {
+        state.activeView = 'templates';
+        saveState();
+        render();
+      });
+    }
+    const toggleSprint = $('#toggleSprintBtn');
+    if (toggleSprint) {
+      toggleSprint.addEventListener('click', () => {
+        state.showLibrarySprint = !state.showLibrarySprint;
         saveState();
         render();
       });
@@ -646,11 +792,12 @@
           ${filters.map((f) => `<button class="filter-pill ${(state.objFilter || 'all') === f.id ? 'active' : ''}" data-obj-filter="${f.id}">${f.label}</button>`).join('')}
         </div>
         <div class="pill-group" style="align-items:center;">
-          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;padding:4px 8px;border-radius:8px;background:var(--surface);border:1px solid var(--border);">
-            <input type="checkbox" id="objAutoNextChk" ${state.objAutoNext ? 'checked' : ''} style="accent-color:var(--primary);" />
+          ${renderShuffleControlsHtml()}
+          <label class="toggle-chip">
+            <input type="checkbox" id="objAutoNextChk" ${state.objAutoNext ? 'checked' : ''} />
             <span>答对自动下一题</span>
           </label>
-          <button class="btn btn-sm" id="objShuffleBtn">${objShuffledIds ? '↩ 恢复章节顺序' : '🎲 随机乱序刷题'}</button>
+          <button class="btn btn-sm" id="objShuffleBtn">${objShuffledIds ? '↩ 恢复题号顺序' : '🎲 打乱题目顺序'}</button>
         </div>
       </div>
 
@@ -658,6 +805,8 @@
 
       ${cardHtml}
     `;
+
+    bindShuffleControls(root);
 
     $('#startObj50Btn').addEventListener('click', () => {
       state.activeView = 'mock';
@@ -971,13 +1120,18 @@
         <div class="pill-group">
           ${filters.map((f) => `<button class="filter-pill ${state.filter === f.id ? 'active' : ''}" data-set-filter="${f.id}">${f.label}</button>`).join('')}
         </div>
-        <span style="font-size:12px;color:var(--text-soft);">快捷键：1-4 选答案 · ← / → 切题</span>
+        <div class="pill-group" style="align-items:center;">
+          ${renderShuffleControlsHtml()}
+          <span style="font-size:12px;color:var(--text-soft);">快捷键：1-4 选答案 · ← / → 切题</span>
+        </div>
       </div>
 
       ${currentList.length ? `<div class="q-nav-grid">${navDotsHtml}</div>` : ''}
 
       ${bodyHtml}
     `;
+
+    bindShuffleControls(root);
 
     $('#toggleKeyPoints').addEventListener('click', () => {
       state.showKeyPoints = !state.showKeyPoints;
@@ -1064,28 +1218,42 @@
 
   // ==================== SHARED QUESTION CARD RENDERER ====================
   function renderQuestionCard(q, opts) {
+    const isGenSingle = opts.context === 'generator';
+    const isGenBatch = opts.context === 'generator_batch';
+    const isEphemeral = isGenSingle || isGenBatch;
     const ans = opts.context === 'mock'
       ? (mockSession.answers[q.id] || {})
-      : (state.answers[q.id] || {});
+      : (isGenSingle
+        ? (genCurrentAns || {})
+        : (isGenBatch
+          ? (genBatch.answers[q.id] || {})
+          : (state.answers[q.id] || {})));
     const revealed = !opts.hideFeedback && !!ans.revealed;
-    const inWrong = !!state.wrongBook[q.id];
+    const inWrong = !isEphemeral && !!state.wrongBook[q.id];
     const letters = ['A', 'B', 'C', 'D'];
+    const disp = (q.type === 'single' || q.type === 'judge')
+      ? getDisplayOptions(q, opts.context)
+      : null;
 
     let interactionHtml = '';
 
     if (q.type === 'single' || q.type === 'judge') {
-      interactionHtml = `<div class="options-list">` + q.options.map((opt, idx) => {
+      interactionHtml = `<div class="options-list">` + disp.options.map((opt, visIdx) => {
+        const origIdx = disp.origIndices[visIdx];
         let cls = '';
         if (revealed) {
-          if (idx === q.answer) cls = 'is-correct';
-          else if (ans.value === idx) cls = 'is-wrong';
-        } else if (ans.value === idx) {
+          if (origIdx === q.answer) cls = 'is-correct';
+          else if (ans.value === origIdx) cls = 'is-wrong';
+        } else if (ans.value === origIdx) {
           cls = 'selected';
         }
-        const disabled = revealed && opts.context !== 'mock' ? 'disabled' : (opts.context === 'mock' && mockSession.submitted ? 'disabled' : '');
+        const isLocked = (revealed && opts.context !== 'mock' && !isGenBatch)
+          || (opts.context === 'mock' && mockSession.submitted)
+          || (isGenBatch && genBatch.submitted);
+        const disabled = isLocked ? 'disabled' : '';
         return `
-          <button type="button" class="option-btn ${cls}" data-opt="${idx}" ${disabled}>
-            <span class="option-letter">${letters[idx]}</span>
+          <button type="button" class="option-btn ${cls}" data-opt="${origIdx}" data-visual-idx="${visIdx}" ${disabled}>
+            <span class="option-letter">${letters[visIdx]}</span>
             <span>${formatInline(opt)}</span>
           </button>
         `;
@@ -1212,16 +1380,40 @@
           extra += `<div style="margin-top:10px;"><strong>逐行执行追踪：</strong><ol class="trace-list">${q.trace.map((t) => `<li>${formatInline(t)}</li>`).join('')}</ol></div>`;
         }
       } else if (q.type === 'single' || q.type === 'judge') {
-        extra += `<div style="margin-bottom:6px;"><strong>正确答案：</strong>${letters[q.answer]}. ${formatInline(q.options[q.answer])}</div>`;
+        extra += `<div style="margin-bottom:6px;"><strong>正确答案：</strong>${letters[disp.answer]}. ${formatInline(disp.options[disp.answer])}</div>`;
       }
       feedbackHtml = `
         <div class="feedback-panel ${isOk ? 'correct' : 'wrong'}">
-          <div class="feedback-title">${isOk ? '✅ 回答正确 / 已掌握！' : '❌ 尚未完全掌握（已自动收录到错题本）'}</div>
+          <div class="feedback-title">${isOk ? '✅ 回答正确 / 已掌握！' : (isEphemeral ? '❌ 回答有误（看懂解析，立刻再刷一道同款！）' : '❌ 尚未完全掌握（已自动收录到错题本）')}</div>
           ${extra}
           <div style="margin-top:8px;"><strong>考点解析：</strong>${formatInline(q.explanation)}</div>
         </div>
       `;
     }
+
+    const shuffleTag = (!isEphemeral && q.type === 'single' && state.shuffleOptions && q.options.length > 2)
+      ? '<span class="badge">🔀 选项已乱序</span>'
+      : '';
+
+    const topRightHtml = isEphemeral
+      ? '<span class="badge badge-primary">🎲 实时随机生成</span>'
+      : `<button type="button" class="btn btn-sm ${inWrong ? 'btn-danger-outline' : 'btn-ghost'}" id="toggleWrongBtn">${inWrong ? '📕 已在错题本' : '☆ 加入错题本'}</button>`;
+
+    const footerHtml = isGenSingle
+      ? `
+        <div class="q-footer">
+          <button type="button" class="btn" id="genReplaySameBtn">🔁 同考点再出一道</button>
+          <span style="font-size:13px;color:var(--text-muted);font-family:var(--font-mono);">本次已刷 ${genStats.done} 题 · 连对 ${genStats.streak}</span>
+          <button type="button" class="btn btn-primary" id="genNextOneBtn">🎲 生成下一道全新题 →</button>
+        </div>
+      `
+      : `
+        <div class="q-footer">
+          <button type="button" class="btn" id="prevQBtn" ${opts.index === 0 ? 'disabled' : ''}>← 上一题</button>
+          <span style="font-size:13px;color:var(--text-muted);font-family:var(--font-mono);">${opts.index + 1} / ${opts.total}</span>
+          <button type="button" class="btn btn-primary" id="nextQBtn" ${opts.index >= opts.total - 1 ? 'disabled' : ''}>下一题 →</button>
+        </div>
+      `;
 
     return `
       <article class="card question-card">
@@ -1230,12 +1422,11 @@
             <span class="q-id">${q.id}</span>
             <span class="badge badge-primary">${typeLabel(q.type)}</span>
             <span class="badge badge-warning">${difficultyStars(q.difficulty)}</span>
+            ${shuffleTag}
             <span class="q-source">来源：${escapeHtml(q.source)}</span>
           </div>
           <div class="pill-group">
-            <button type="button" class="btn btn-sm ${inWrong ? 'btn-danger-outline' : 'btn-ghost'}" id="toggleWrongBtn">
-              ${inWrong ? '📕 已在错题本' : '☆ 加入错题本'}
-            </button>
+            ${topRightHtml}
           </div>
         </div>
 
@@ -1247,11 +1438,7 @@
 
         ${feedbackHtml}
 
-        <div class="q-footer">
-          <button type="button" class="btn" id="prevQBtn" ${opts.index === 0 ? 'disabled' : ''}>← 上一题</button>
-          <span style="font-size:13px;color:var(--text-muted);font-family:var(--font-mono);">${opts.index + 1} / ${opts.total}</span>
-          <button type="button" class="btn btn-primary" id="nextQBtn" ${opts.index >= opts.total - 1 ? 'disabled' : ''}>下一题 →</button>
-        </div>
+        ${footerHtml}
       </article>
     `;
   }
@@ -1285,12 +1472,45 @@
       });
     }
 
-    const ansStore = opts.context === 'mock' ? mockSession.answers : state.answers;
+    const isGenSingle = opts.context === 'generator';
+    const isGenBatch = opts.context === 'generator_batch';
+    const ansStore = opts.context === 'mock'
+      ? mockSession.answers
+      : (isGenBatch ? genBatch.answers : state.answers);
 
     // Single / Judge options
     root.querySelectorAll('.option-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.opt);
+        if (isGenSingle) {
+          if (genCurrentAns && genCurrentAns.revealed) return;
+          const isOk = idx === q.answer;
+          genCurrentAns = { value: idx, correct: isOk, revealed: true };
+          genStats.done++;
+          if (isOk) {
+            genStats.correct++;
+            genStats.streak++;
+            if (genStats.streak > genStats.bestStreak) genStats.bestStreak = genStats.streak;
+          } else {
+            genStats.streak = 0;
+          }
+          render();
+          if (isOk && state.genAutoNext) {
+            clearTimeout(window._genNextTimer);
+            window._genNextTimer = setTimeout(() => {
+              if (state.activeView === 'generator' && genMode === 'single') {
+                nextGeneratedQuestion();
+              }
+            }, 720);
+          }
+          return;
+        }
+        if (isGenBatch) {
+          if (genBatch.submitted) return;
+          genBatch.answers[q.id] = { value: idx, revealed: false };
+          render();
+          return;
+        }
         if (opts.context === 'mock') {
           if (mockSession.submitted) return;
           ansStore[q.id] = { value: idx, revealed: false };
@@ -1482,6 +1702,24 @@
       });
     }
 
+    // Generator single-mode next buttons
+    const genNextBtn = $('#genNextOneBtn');
+    if (genNextBtn) {
+      genNextBtn.addEventListener('click', () => nextGeneratedQuestion());
+    }
+    const genSameBtn = $('#genReplaySameBtn');
+    if (genSameBtn) {
+      genSameBtn.addEventListener('click', () => {
+        const catMatch = (q.id || '').split('-')[1];
+        const mapKey = {
+          ARITH: 'arith', INC: 'inc', ID: 'ident', STR: 'string', ARR: 'array',
+          CAT: 'concat', LOG: 'logic', LOOP: 'loop', VEC: 'vector', POLY: 'poly',
+          EXC: 'except', MOD: 'mod', ADV: 'adv', KW: 'kw'
+        }[catMatch] || state.genCategory;
+        nextGeneratedQuestion(mapKey);
+      });
+    }
+
     // Navigation
     const prevBtn = $('#prevQBtn');
     const nextBtn = $('#nextQBtn');
@@ -1489,6 +1727,8 @@
       prevBtn.addEventListener('click', () => {
         if (opts.context === 'mock') {
           if (mockSession.index > 0) { mockSession.index--; render(); }
+        } else if (isGenBatch) {
+          if (genBatch.index > 0) { genBatch.index--; render(); }
         } else if (opts.context === 'objective') {
           if (objIndex > 0) { objIndex--; render(); }
         } else {
@@ -1500,6 +1740,8 @@
       nextBtn.addEventListener('click', () => {
         if (opts.context === 'mock') {
           if (mockSession.index < mockSession.questions.length - 1) { mockSession.index++; render(); }
+        } else if (isGenBatch) {
+          if (genBatch.index < genBatch.questions.length - 1) { genBatch.index++; render(); }
         } else if (opts.context === 'objective') {
           if (objIndex < currentList.length - 1) { objIndex++; render(); }
         } else {
@@ -1664,6 +1906,10 @@
   }
 
   function startMockExam(mode = 'full100') {
+    if (state.shuffleOptions) {
+      state.shuffleSeed = ((state.shuffleSeed || 1) % 99999) + 1;
+      saveState();
+    }
     let paper = [];
     let durationMin = 90;
     let modeTitle = '🏆 100分全真期末卷（38题）';
@@ -1853,9 +2099,10 @@
               <div style="font-size:12px;color:var(--text-soft);">15 分数组题 + 25 分 OOP 多态</div>
             </div>
           </div>
-          <p style="font-size:13.5px;color:var(--text-muted);margin:0 0 16px;">
-            提示：做简答和设计题时请先独立作答，再点击「展开踩分点自查」如实勾选自评，最后点击「交卷判分」。
+          <p style="font-size:13.5px;color:var(--text-muted);margin:0 0 14px;">
+            提示：做简答和设计题时请先独立作答，再点击「展开踩分点自查」如实勾选自评，最后点击「交卷判分」。开考时会自动按下方开关重排单选题选项顺序。
           </p>
+          <div style="margin-bottom:14px;">${renderShuffleControlsHtml()}</div>
           <div class="pill-group">
             <button class="btn btn-success" id="launchObj50Btn">🛡️ 50 题纯客观保底卷（35 分钟 · 自动判分）</button>
             <button class="btn btn-primary" id="launchFullMockBtn">🏆 100 分全真期末卷（38 题 · 90 分钟）</button>
@@ -1869,6 +2116,7 @@
         </div>
       `;
 
+      bindShuffleControls(root);
       $('#launchObj50Btn').addEventListener('click', () => startMockExam('obj50'));
       $('#launchFullMockBtn').addEventListener('click', () => startMockExam('full100'));
       $('#launchQuickMockBtn').addEventListener('click', () => startMockExam('quick25'));
@@ -2009,6 +2257,497 @@
     });
   }
 
+  // ==================== VIEW 4.5: RANDOM MCQ GENERATOR ====================
+  function nextGeneratedQuestion(overrideCat) {
+    clearTimeout(window._genNextTimer);
+    if (!window.JAVA_MCQ_GEN) return;
+    const cat = overrideCat || state.genCategory || 'all';
+    genCurrentQ = window.JAVA_MCQ_GEN.generateOne(cat);
+    genCurrentAns = null;
+    render();
+  }
+
+  function startGenBatch(count) {
+    if (!window.JAVA_MCQ_GEN) return;
+    const cat = state.genCategory || 'all';
+    const qs = window.JAVA_MCQ_GEN.generateBatch(count, cat);
+    genBatch = {
+      catKey: cat,
+      questions: qs,
+      answers: {},
+      index: 0,
+      submitted: false,
+      correctCount: 0
+    };
+    render();
+  }
+
+  function renderGeneratorView(root) {
+    const GEN = window.JAVA_MCQ_GEN;
+    if (!GEN) {
+      root.innerHTML = '<div class="card">随机选择题生成器加载失败，请刷新页面重试。</div>';
+      return;
+    }
+
+    const cats = [{ key: 'all', label: '全部 14 类（综合混合）' }, ...GEN.categories];
+    const activeCat = state.genCategory || 'all';
+    const catLabel = (cats.find((c) => c.key === activeCat) || cats[0]).label;
+
+    const catPillsHtml = cats.map((c) => `
+      <button class="filter-pill ${activeCat === c.key ? 'active' : ''}" data-gen-cat="${c.key}">${escapeHtml(c.label)}</button>
+    `).join('');
+
+    let bodyHtml = '';
+
+    if (genMode === 'single') {
+      if (!genCurrentQ) {
+        genCurrentQ = GEN.generateOne(activeCat);
+        genCurrentAns = null;
+      }
+      const accTxt = genStats.done ? `${Math.round((genStats.correct / genStats.done) * 100)}%` : '--';
+      bodyHtml = `
+        <div class="gen-stats-bar">
+          <div class="pill-group" style="align-items:center;">
+            <span class="gen-streak-pill">🔥 当前连对 ${genStats.streak} 题${genStats.bestStreak ? `（最高 ${genStats.bestStreak}）` : ''}</span>
+            <span style="font-size:13px;color:var(--text-muted);">本次已刷 <strong>${genStats.done}</strong> 题 · 正确率 <strong>${accTxt}</strong></span>
+          </div>
+          <div class="pill-group" style="align-items:center;">
+            <label class="toggle-chip">
+              <input type="checkbox" id="genAutoNextChk" ${state.genAutoNext ? 'checked' : ''} />
+              <span>答对自动出下一题</span>
+            </label>
+            <button type="button" class="btn btn-primary btn-sm" id="genTopNextBtn">🎲 换一道全新题</button>
+          </div>
+        </div>
+        ${renderQuestionCard(genCurrentQ, { index: 0, total: 1, hideFeedback: false, context: 'generator' })}
+      `;
+    } else {
+      if (!genBatch) {
+        bodyHtml = `
+          <div class="card">
+            <h2 style="margin:0 0 8px;font-size:18px;">📝 实时随机生成一套全新单选小测</h2>
+            <p style="margin:0 0 14px;font-size:13.5px;color:var(--text-muted);">
+              当前题型范围：<strong>${escapeHtml(catLabel)}</strong>。每道题的数字、变量名、干扰项与 A/B/C/D 选项全部现场随机生成，绝不背答案位置！
+            </p>
+            <div class="pill-group">
+              <button class="btn btn-primary" data-gen-batch="10">⚡ 生成 10 题快刷（5 分钟）</button>
+              <button class="btn btn-success" data-gen-batch="20">🎯 生成 20 题标准测（对齐期末 20 道单选）</button>
+              <button class="btn" data-gen-batch="30">🔥 生成 30 题高强度刷题</button>
+            </div>
+          </div>
+        `;
+      } else {
+        const answeredCount = Object.keys(genBatch.answers).length;
+        const batchCatLabel = (cats.find((c) => c.key === genBatch.catKey) || cats[0]).label;
+        const dotsHtml = genBatch.questions.map((item, idx) => {
+          const a = genBatch.answers[item.id];
+          let cls = idx === genBatch.index ? 'current' : '';
+          if (genBatch.submitted) cls += a && a.correct ? ' correct' : ' wrong';
+          else if (a && a.value !== undefined) cls += ' answered';
+          return `<button class="q-dot ${cls}" data-gb-goto="${idx}">${idx + 1}</button>`;
+        }).join('');
+
+        const pctScore = Math.round((genBatch.correctCount / genBatch.questions.length) * 100);
+        const bannerHtml = genBatch.submitted
+          ? `
+            <div class="mock-banner" style="border-color:var(--success);">
+              <div>
+                <div style="font-weight:800;font-size:18px;">🎉 随机小测得分：${pctScore} 分（答对 ${genBatch.correctCount} / ${genBatch.questions.length} 题）</div>
+                <div style="font-size:13px;color:var(--text-muted);">题型范围：${escapeHtml(batchCatLabel)} · 点击上方编号可逐题复盘解析</div>
+              </div>
+              <div class="pill-group">
+                <button class="btn btn-primary" id="gbRestartBtn">🎲 再生成 ${genBatch.questions.length} 道全新题</button>
+                <button class="btn" id="gbExitBtn">返回重选题量</button>
+              </div>
+            </div>
+          `
+          : `
+            <div class="mock-banner">
+              <div>
+                <div style="font-weight:800;font-size:17px;">📝 随机小测进行中 · 已答 ${answeredCount} / ${genBatch.questions.length} 题</div>
+                <div style="font-size:12.5px;color:var(--text-muted);">题型范围：${escapeHtml(batchCatLabel)} · 快捷键 1-4 选择，← / → 切题</div>
+              </div>
+              <div class="pill-group">
+                <button class="btn btn-success" id="gbSubmitBtn">交卷判分</button>
+                <button class="btn btn-ghost" id="gbExitBtn">放弃</button>
+              </div>
+            </div>
+          `;
+
+        bodyHtml = `
+          ${bannerHtml}
+          <div class="q-nav-grid">${dotsHtml}</div>
+          ${renderQuestionCard(genBatch.questions[genBatch.index], {
+            index: genBatch.index,
+            total: genBatch.questions.length,
+            hideFeedback: !genBatch.submitted,
+            context: 'generator_batch'
+          })}
+        `;
+      }
+    }
+
+    root.innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">🎲 无限随机选择题生成器（14 类真题模型）</h1>
+          <p class="page-desc">实时参数化随机生成数值、代码片段、干扰项并打乱 A/B/C/D 选项，刷 100 道都不重样！</p>
+        </div>
+        <div class="pill-group">
+          <button class="btn ${genMode === 'single' ? 'btn-primary' : ''}" id="genModeSingleBtn">⚡ 无限单题连刷</button>
+          <button class="btn ${genMode === 'batch' ? 'btn-primary' : ''}" id="genModeBatchBtn">📝 随机组卷小测 (10/20/30题)</button>
+        </div>
+      </div>
+
+      <div class="card" style="padding:14px 16px;">
+        <div style="font-size:12.5px;font-weight:700;color:var(--text-muted);margin-bottom:8px;">🎯 选择出题考点范围（对齐期末真题单选 20 分）：</div>
+        <div class="pill-group">${catPillsHtml}</div>
+      </div>
+
+      ${bodyHtml}
+    `;
+
+    $('#genModeSingleBtn').addEventListener('click', () => {
+      genMode = 'single';
+      render();
+    });
+    $('#genModeBatchBtn').addEventListener('click', () => {
+      genMode = 'batch';
+      render();
+    });
+
+    root.querySelectorAll('[data-gen-cat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.genCategory = btn.dataset.genCat;
+        saveState();
+        if (genMode === 'single') {
+          nextGeneratedQuestion(state.genCategory);
+        } else {
+          genBatch = null;
+          render();
+        }
+      });
+    });
+
+    if (genMode === 'single') {
+      const autoChk = $('#genAutoNextChk');
+      if (autoChk) {
+        autoChk.addEventListener('change', (e) => {
+          state.genAutoNext = e.target.checked;
+          saveState();
+          showToast(state.genAutoNext ? '已开启：答对后自动生成下一道全新题' : '已关闭自动切题');
+        });
+      }
+      const topNext = $('#genTopNextBtn');
+      if (topNext) topNext.addEventListener('click', () => nextGeneratedQuestion());
+      bindQuestionCardEvents(root, genCurrentQ, { hideFeedback: false, context: 'generator' });
+    } else if (!genBatch) {
+      root.querySelectorAll('[data-gen-batch]').forEach((btn) => {
+        btn.addEventListener('click', () => startGenBatch(Number(btn.dataset.genBatch)));
+      });
+    } else {
+      root.querySelectorAll('[data-gb-goto]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          genBatch.index = Number(btn.dataset.gbGoto);
+          render();
+        });
+      });
+      const subBtn = $('#gbSubmitBtn');
+      if (subBtn) {
+        subBtn.addEventListener('click', () => {
+          let ok = 0;
+          genBatch.questions.forEach((item) => {
+            const a = genBatch.answers[item.id] || {};
+            const isRight = a.value === item.answer;
+            genBatch.answers[item.id] = { value: a.value, correct: isRight, revealed: true };
+            if (isRight) ok++;
+          });
+          genBatch.correctCount = ok;
+          genBatch.submitted = true;
+          showToast(`随机小测交卷完成：答对 ${ok} / ${genBatch.questions.length} 题！`);
+          render();
+        });
+      }
+      const restartBtn = $('#gbRestartBtn');
+      if (restartBtn) restartBtn.addEventListener('click', () => startGenBatch(genBatch.questions.length));
+      const exitBtn = $('#gbExitBtn');
+      if (exitBtn) exitBtn.addEventListener('click', () => { genBatch = null; render(); });
+      bindQuestionCardEvents(root, genBatch.questions[genBatch.index], {
+        hideFeedback: !genBatch.submitted,
+        context: 'generator_batch'
+      });
+    }
+  }
+
+  // ==================== VIEW 4.8: GUIDED CODING TEMPLATES ====================
+  function matchClozeExpected(userVal, expectedList) {
+    const norm = (s) => String(s || '').trim().replace(/\s+/g, ' ');
+    const compact = (s) => norm(s).replace(/\s+/g, '');
+    const uNorm = norm(userVal);
+    if (!uNorm) return false;
+    const uCompact = compact(userVal);
+    return (expectedList || []).some((e) => uNorm === norm(e) || uCompact === compact(e));
+  }
+
+  function highlightMultilineCode(text) {
+    return String(text || '').split('\n').map((ln) => highlightJavaLine(ln)).join('\n');
+  }
+
+  function renderTemplatesView(root) {
+    const templates = DATA.codingTemplates || [];
+    if (!templates.length) {
+      root.innerHTML = '<div class="card">编程保底模板数据未加载。</div>';
+      return;
+    }
+
+    const activeTpl = templates.find((t) => t.id === state.activeTemplate) || templates[0];
+    const savedMap = (state.templateCloze && state.templateCloze[activeTpl.id]) || {};
+    const isChecked = !!tplClozeChecked[activeTpl.id];
+    const blankParts = activeTpl.clozeParts.filter((p) => p.blank !== undefined);
+    const totalPts = blankParts.reduce((s, p) => s + (p.pts || 0), 0);
+
+    let earnedPts = 0;
+    const missedBlanks = [];
+    if (isChecked) {
+      blankParts.forEach((p) => {
+        const val = savedMap[p.blank] || '';
+        const ok = matchClozeExpected(val, p.expected);
+        if (ok) earnedPts += p.pts || 0;
+        else missedBlanks.push(p);
+      });
+    }
+
+    const tabsHtml = templates.map((t) => {
+      const passed = !!(state.templatePassed && state.templatePassed[t.id]);
+      return `
+        <button type="button" class="tpl-tab ${t.id === activeTpl.id ? 'active' : ''}" data-tpl-id="${t.id}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;">
+            <span class="chapter-code">${t.id}</span>
+            <span class="badge ${passed ? 'badge-success' : 'badge-warning'}">${passed ? '✅ 已全绿通关' : escapeHtml(t.badge)}</span>
+          </div>
+          <div style="font-weight:750;font-size:14px;line-height:1.4;">${escapeHtml(t.title)}</div>
+        </button>
+      `;
+    }).join('');
+
+    const formulaHtml = activeTpl.formula.map((f) => `<li>${formatInline(f)}</li>`).join('');
+    const scoringRows = activeTpl.scoringSteps.map((s) => `
+      <tr>
+        <td>${formatInline(s.item)}</td>
+        <td style="text-align:right;font-weight:800;color:var(--success);white-space:nowrap;">+${s.pts} 分</td>
+      </tr>
+    `).join('');
+    const scoringTotal = activeTpl.scoringSteps.reduce((acc, s) => acc + s.pts, 0);
+
+    const clozeHtml = activeTpl.clozeParts.map((part) => {
+      if (part.blank === undefined) {
+        return highlightMultilineCode(part.text);
+      }
+      const val = savedMap[part.blank] || '';
+      let cls = '';
+      if (isChecked) {
+        cls = matchClozeExpected(val, part.expected) ? 'ok' : 'err';
+      }
+      const chWidth = Math.max((part.width || 6) + 2, 6);
+      return `<input type="text" class="cloze-input ${cls}" data-blank-idx="${part.blank}" value="${escapeHtml(val)}" style="width:${chWidth}ch;" placeholder="空${part.blank + 1}" autocomplete="off" spellcheck="false" title="提示：${escapeHtml(part.hint)}（+${part.pts}分）" />`;
+    }).join('');
+
+    let estimateHtml = '';
+    if (isChecked) {
+      const isFull = earnedPts === totalPts;
+      estimateHtml = `
+        <div class="score-estimate-bar ${isFull ? 'full' : 'partial'}">
+          <div style="font-weight:800;font-size:15px;">
+            ${isFull
+              ? `🎉 全绿通关！本模板估分 ${earnedPts} / ${totalPts} 分，考场遇到同款稳稳拿分！`
+              : `📊 当前步骤估分：${earnedPts} / ${totalPts} 分（已拿到 ${earnedPts} 分步骤分！补齐下面 ${missedBlanks.length} 处就能拿满）`}
+          </div>
+          ${missedBlanks.length ? `
+            <ul class="cloze-hint-list">
+              ${missedBlanks.map((p) => `<li><strong>空 ${p.blank + 1}（+${p.pts} 分）</strong>：${escapeHtml(p.hint)} → 参考填写：<code class="inline-code">${escapeHtml(p.expected[0])}</code></li>`).join('')}
+            </ul>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    const revSteps = tplVarStep[activeTpl.id] || 0;
+    const showVarCode = !!tplVarShowCode[activeTpl.id];
+    const vSteps = activeTpl.variation.steps || [];
+    const revealedHtml = vSteps.slice(0, revSteps).map((st) => `
+      <div class="step-reveal-item">${formatInline(st)}</div>
+    `).join('');
+
+    root.innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">🧩 编程题零基础入门 · 保底拿分引导模板</h1>
+          <p class="page-desc">不用从零手搓整段代码！背熟 4 套“4 行万能骨架”，每道编程题至少稳拿 5～15 分步骤分，把总分托上 75+。</p>
+        </div>
+      </div>
+
+      <div class="keypoints-box" style="background:var(--warning-soft);border-color:rgba(217,119,6,0.3);">
+        <div style="font-weight:800;font-size:14.5px;margin-bottom:4px;">🛟 阅卷老师是怎么给“步骤分”的？（哪怕没写完也能拿 5～15 分！）</div>
+        <div style="font-size:13.5px;line-height:1.65;">
+          Java 编程大题是<strong>按关键结构给分</strong>的：把题目给的<strong>方法头原样抄对（+3分）</strong> + 声明 <code>int sum = 0;</code> 和 <code>return sum;</code>（+5分）就已经 8 分到手！25 分 OOP 大题写出 <code>interface</code>、<code>abstract class ... implements ...</code>、<code>extends</code> 和 <code>super(...)</code> 骨架就能稳混 12～16 分！
+        </div>
+      </div>
+
+      <div class="tpl-tabs">${tabsHtml}</div>
+
+      <article class="card">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:14px;">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+              <span class="chapter-code">${activeTpl.id}</span>
+              <span class="badge badge-warning">${escapeHtml(activeTpl.badge)}</span>
+              <span style="font-size:12.5px;color:var(--text-muted);">对应真题：${formatInline(activeTpl.examMatch)}</span>
+            </div>
+            <h2 style="margin:0;font-size:19px;">${escapeHtml(activeTpl.title)}</h2>
+          </div>
+          <span class="badge badge-success" style="font-size:12.5px;padding:4px 10px;">🎯 ${escapeHtml(activeTpl.goalScore)}</span>
+        </div>
+
+        <div class="tpl-grid">
+          <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:11px;padding:14px 16px;">
+            <div style="font-weight:750;font-size:14.5px;margin-bottom:8px;">📖 保底拿分四步口诀</div>
+            <ol class="tpl-formula-list">${formulaHtml}</ol>
+          </div>
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>阅卷踩分拆解</th>
+                  <th style="text-align:right;">分值（共 ${scoringTotal} 分）</th>
+                </tr>
+              </thead>
+              <tbody>${scoringRows}</tbody>
+            </table>
+          </div>
+        </div>
+
+        <div style="margin-top:6px;">
+          <div style="font-weight:750;font-size:15px;margin-bottom:4px;">⌨️ 交互式挖空演练（先记关键词，再亲手填一遍）</div>
+          <div style="font-size:13px;color:var(--text-muted);">${formatInline(activeTpl.clozeIntro)}（提示：鼠标悬停输入框可看考点提示，按 Enter 跳下一空）</div>
+
+          <div class="cloze-code-box">
+            <pre class="cloze-pre"><code>${clozeHtml}</code></pre>
+          </div>
+
+          <div class="pill-group">
+            <button type="button" class="btn btn-primary" id="checkClozeBtn">✅ 逐空核对并估分</button>
+            <button type="button" class="btn" id="fillClozeRefBtn">💡 填入参考词（先看一遍）</button>
+            <button type="button" class="btn btn-ghost" id="clearClozeBtn">🔄 清空重填（闭眼默写）</button>
+          </div>
+
+          ${estimateHtml}
+        </div>
+
+        <div class="variation-box">
+          <div style="font-weight:750;font-size:14.5px;margin-bottom:8px;">${formatInline(activeTpl.variation.prompt)}</div>
+          <div class="pill-group" style="margin-bottom:8px;">
+            ${revSteps < vSteps.length
+              ? `<button type="button" class="btn btn-sm btn-primary" id="revealVarStepBtn">🪜 展开第 ${revSteps + 1} 步引导提示（${revSteps}/${vSteps.length}）</button>`
+              : `<span class="badge badge-success">✅ 全部 ${vSteps.length} 步引导已展开</span>`}
+            <button type="button" class="btn btn-sm" id="toggleVarCodeBtn">${showVarCode ? '🙈 隐藏参考代码' : '👀 查看变式完整参考代码'}</button>
+          </div>
+          ${revealedHtml}
+          ${showVarCode ? `<div style="margin-top:12px;">${renderCodeBlock(activeTpl.variation.code, '变式参考代码 · Java')}</div>` : ''}
+        </div>
+      </article>
+    `;
+
+    root.querySelectorAll('[data-tpl-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.activeTemplate = btn.dataset.tplId;
+        saveState();
+        render();
+      });
+    });
+
+    const inputs = [...root.querySelectorAll('.cloze-input')];
+    inputs.forEach((inp, idx) => {
+      inp.addEventListener('input', () => {
+        if (!state.templateCloze) state.templateCloze = {};
+        if (!state.templateCloze[activeTpl.id]) state.templateCloze[activeTpl.id] = {};
+        state.templateCloze[activeTpl.id][inp.dataset.blankIdx] = inp.value;
+        inp.classList.remove('ok', 'err');
+        saveState();
+      });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (idx < inputs.length - 1) inputs[idx + 1].focus();
+          else $('#checkClozeBtn').click();
+        }
+      });
+    });
+
+    $('#checkClozeBtn').addEventListener('click', () => {
+      tplClozeChecked[activeTpl.id] = true;
+      const curMap = (state.templateCloze && state.templateCloze[activeTpl.id]) || {};
+      const allRight = blankParts.every((p) => matchClozeExpected(curMap[p.blank] || '', p.expected));
+      if (allRight) {
+        if (!state.templatePassed) state.templatePassed = {};
+        state.templatePassed[activeTpl.id] = true;
+        saveState();
+        showToast(`🎉 ${activeTpl.id} 全绿通关！这一套保底模板拿下啦！`);
+      } else {
+        showToast('已完成估分，红框处看看提示再默写一遍～');
+      }
+      render();
+    });
+
+    $('#fillClozeRefBtn').addEventListener('click', () => {
+      if (!state.templateCloze) state.templateCloze = {};
+      const filled = {};
+      blankParts.forEach((p) => { filled[p.blank] = p.expected[0]; });
+      state.templateCloze[activeTpl.id] = filled;
+      tplClozeChecked[activeTpl.id] = false;
+      saveState();
+      showToast('已填入参考词，看熟后点「清空重填」自己默一遍！');
+      render();
+    });
+
+    $('#clearClozeBtn').addEventListener('click', () => {
+      if (!state.templateCloze) state.templateCloze = {};
+      state.templateCloze[activeTpl.id] = {};
+      tplClozeChecked[activeTpl.id] = false;
+      saveState();
+      render();
+      const firstInp = root.querySelector('.cloze-input');
+      if (firstInp) firstInp.focus();
+    });
+
+    const stepBtn = $('#revealVarStepBtn');
+    if (stepBtn) {
+      stepBtn.addEventListener('click', () => {
+        tplVarStep[activeTpl.id] = (tplVarStep[activeTpl.id] || 0) + 1;
+        render();
+      });
+    }
+
+    const codeBtn = $('#toggleVarCodeBtn');
+    if (codeBtn) {
+      codeBtn.addEventListener('click', () => {
+        tplVarShowCode[activeTpl.id] = !tplVarShowCode[activeTpl.id];
+        render();
+      });
+    }
+
+    // Bind copy buttons inside reference code
+    root.querySelectorAll('.code-copy-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const text = decodeURIComponent(btn.dataset.copy);
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(text).then(() => showToast('代码已复制到剪贴板'));
+        } else {
+          showToast('当前环境不支持自动复制，请手动选中复制');
+        }
+      });
+    });
+  }
+
   // ==================== VIEW 5: CHEAT SHEET ====================
   function renderCheatSheetView(root) {
     const kw = cheatSearch.trim().toLowerCase();
@@ -2134,17 +2873,26 @@
     // Keyboard shortcuts when not typing in textarea/input
     document.addEventListener('keydown', (e) => {
       if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
-      if (state.activeView !== 'chapter' && state.activeView !== 'objective' && !(state.activeView === 'wrong' && wrongDrillActive) && !(state.activeView === 'mock' && mockSession)) {
-        return;
-      }
+      const inQuiz = state.activeView === 'chapter'
+        || state.activeView === 'objective'
+        || state.activeView === 'generator'
+        || (state.activeView === 'wrong' && wrongDrillActive)
+        || (state.activeView === 'mock' && mockSession);
+      if (!inQuiz) return;
+
       if (e.key === 'ArrowLeft') {
         const prev = $('#prevQBtn');
         if (prev && !prev.disabled) prev.click();
       } else if (e.key === 'ArrowRight') {
+        const genNext = $('#genNextOneBtn');
         const next = $('#nextQBtn');
-        if (next && !next.disabled) next.click();
+        if (genNext) genNext.click();
+        else if (next && !next.disabled) next.click();
+      } else if (e.key === 'Enter' && state.activeView === 'generator' && genMode === 'single') {
+        const genNext = $('#genNextOneBtn');
+        if (genNext) genNext.click();
       } else if (/^[1-4]$/.test(e.key)) {
-        const opt = document.querySelector(`.option-btn[data-opt="${Number(e.key) - 1}"]`);
+        const opt = document.querySelector(`.option-btn[data-visual-idx="${Number(e.key) - 1}"]`);
         if (opt && !opt.disabled) opt.click();
       }
     });
