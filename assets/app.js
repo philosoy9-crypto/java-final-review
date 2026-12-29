@@ -9,6 +9,8 @@
     activeChapter: 'L01',
     quizMode: 'practice', // 'practice' | 'test'
     filter: 'all',
+    objFilter: 'all',
+    objAutoNext: false,
     showKeyPoints: true,
     checkedTasks: {},
     answers: {}, // qId -> { value, correct, revealed, userCode, rubricChecked }
@@ -23,6 +25,8 @@
   let wrongDrillActive = false;
   let cheatSearch = '';
   let traceUnitFilter = 'all';
+  let objShuffledIds = null;
+  let objIndex = 0;
 
   // Mock exam runtime state
   let mockSession = null;
@@ -324,6 +328,12 @@
     const wrongIds = Object.keys(state.wrongBook).filter((id) => state.wrongBook[id]);
     $('#wrongCountBadge').textContent = wrongIds.length;
 
+    const objBadge = $('#objCountBadge');
+    if (objBadge) {
+      const objTotal = DATA.questions.filter((q) => q.type === 'single' || q.type === 'judge' || q.type === 'fill').length;
+      objBadge.textContent = `${objTotal}题`;
+    }
+
     // Nav active state
     document.querySelectorAll('.nav-item[data-view]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.view === state.activeView);
@@ -376,6 +386,8 @@
     const main = $('#mainContent');
     if (state.activeView === 'plan') {
       renderPlanView(main);
+    } else if (state.activeView === 'objective') {
+      renderObjectiveView(main);
     } else if (state.activeView === 'blueprint') {
       renderBlueprintView(main);
     } else if (state.activeView === 'chapter') {
@@ -463,6 +475,7 @@
           <p class="page-desc">对齐 12 讲正课 + review-a + 北工大往年真题（共 14 章、${DATA.questions.length} 题），勾选进度自动保存。</p>
         </div>
         <div class="pill-group">
+          <button class="btn btn-success" id="quickObjBtn">🛡️ 客观题抢分专场</button>
           <button class="btn" id="quickOpenPastBtn">🔥 往年真题演练</button>
           <button class="btn btn-primary" id="quickStartMockBtn">🎯 100分全真模拟卷</button>
         </div>
@@ -519,6 +532,187 @@
     const quickPast = $('#quickOpenPastBtn');
     if (quickPast) {
       quickPast.addEventListener('click', () => openChapter('PAST'));
+    }
+    const quickObj = $('#quickObjBtn');
+    if (quickObj) {
+      quickObj.addEventListener('click', () => {
+        state.activeView = 'objective';
+        saveState();
+        render();
+      });
+    }
+  }
+
+  // ==================== VIEW 1.2: OBJECTIVE SCORE-BOOSTER DRILL ====================
+  function isObjectiveQuestion(q) {
+    return q.type === 'single' || q.type === 'judge' || q.type === 'fill';
+  }
+
+  function getObjectiveList() {
+    let list = DATA.questions.filter(isObjectiveQuestion);
+    if (objShuffledIds) {
+      const map = new Map(list.map((q) => [q.id, q]));
+      list = objShuffledIds.map((id) => map.get(id)).filter(Boolean);
+    }
+    const f = state.objFilter || 'all';
+    if (f === 'single') return list.filter((q) => q.type === 'single');
+    if (f === 'fill') return list.filter((q) => q.type === 'fill');
+    if (f === 'judge') return list.filter((q) => q.type === 'judge');
+    if (f === 'unanswered') return list.filter((q) => !(state.answers[q.id] && state.answers[q.id].revealed));
+    if (f === 'hot') return list.filter((q) => getChapterHeat(q.chapter) === 3);
+    if (f === 'wrong') return list.filter((q) => state.wrongBook[q.id] || (state.answers[q.id] && state.answers[q.id].revealed && !state.answers[q.id].correct));
+    return list;
+  }
+
+  function renderObjectiveView(root) {
+    const allObj = DATA.questions.filter(isObjectiveQuestion);
+    const singles = allObj.filter((q) => q.type === 'single');
+    const fills = allObj.filter((q) => q.type === 'fill');
+    const judges = allObj.filter((q) => q.type === 'judge');
+
+    let done = 0, correct = 0;
+    allObj.forEach((q) => {
+      const a = state.answers[q.id];
+      if (a && a.revealed) { done++; if (a.correct) correct++; }
+    });
+    const acc = done ? Math.round((correct / done) * 100) : null;
+
+    const list = getObjectiveList();
+    currentList = list;
+    if (objIndex >= list.length) objIndex = Math.max(0, list.length - 1);
+
+    const filters = [
+      { id: 'all', label: `全部客观题 (${allObj.length})` },
+      { id: 'single', label: `仅单选 (${singles.length})` },
+      { id: 'fill', label: `仅填空 (${fills.length})` },
+      { id: 'judge', label: `仅判断 (${judges.length})` },
+      { id: 'unanswered', label: '只看未做' },
+      { id: 'hot', label: '🔥 只看★★★必考章' },
+      { id: 'wrong', label: '只看错题' }
+    ];
+
+    const dotsHtml = list.map((q, idx) => {
+      const a = state.answers[q.id];
+      let cls = idx === objIndex ? 'current' : '';
+      if (a && a.revealed) cls += a.correct ? ' correct' : ' wrong';
+      return `<button class="q-dot ${cls}" data-obj-goto="${idx}" title="${q.id}">${idx + 1}</button>`;
+    }).join('');
+
+    let cardHtml = '';
+    if (list.length === 0) {
+      cardHtml = `
+        <div class="card empty-state">
+          <div class="empty-icon">🎉</div>
+          <div style="font-weight:700;font-size:16px;margin-bottom:6px;">当前筛选下已经全部刷完啦！</div>
+          <p style="margin:0 0 14px;">切换回「全部客观题」或直接来一套 50 题纯客观保底卷检验实力吧～</p>
+          <div class="pill-group" style="justify-content:center;">
+            <button class="btn" data-obj-filter="all">查看全部客观题</button>
+            <button class="btn btn-primary" id="emptyObjExamBtn">🛡️ 启动 50 题客观保底卷</button>
+          </div>
+        </div>
+      `;
+    } else {
+      cardHtml = renderQuestionCard(list[objIndex], {
+        index: objIndex,
+        total: list.length,
+        hideFeedback: false,
+        context: 'objective'
+      });
+    }
+
+    root.innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">🛡️ 客观题保底抢分专场（共 ${allObj.length} 题）</h1>
+          <p class="page-desc">屏蔽主观程序设计题，集中爆刷单选、填空、判断！已掌握 ${correct}/${allObj.length} 题${acc !== null ? `（已做 ${done} 题，正确率 ${acc}%）` : ''}。</p>
+        </div>
+        <div class="pill-group">
+          <button class="btn btn-primary" id="startObj50Btn">🛡️ 50题纯客观保底卷（自动判分）</button>
+        </div>
+      </div>
+
+      <div class="keypoints-box" style="background:var(--success-soft);border-color:rgba(5,150,105,0.3);">
+        <div style="font-weight:750;font-size:14.5px;margin-bottom:4px;">💡 主观大题保不住时的稳过抢分公式（目标 70+）</div>
+        <div style="font-size:13.5px;line-height:1.65;">
+          <strong>一、选择题（20分）+ 二、填空题（10分）</strong> 目标 <strong>27～30 分</strong> →
+          <strong>四、程序阅读（15分）</strong> 目标 <strong>13～15 分</strong> →
+          <strong>三、简答题（15分）</strong> 背 4 套四段模板拿 <strong>11～14 分</strong> →
+          <strong>五、程序设计（40分）</strong> 拿稳 15 分数组循环 + 25 分写出接口/抽象类/构造框架混 8～12 分 = <strong>总分轻松 70～85+</strong>！
+        </div>
+      </div>
+
+      <div class="quiz-toolbar">
+        <div class="pill-group">
+          ${filters.map((f) => `<button class="filter-pill ${(state.objFilter || 'all') === f.id ? 'active' : ''}" data-obj-filter="${f.id}">${f.label}</button>`).join('')}
+        </div>
+        <div class="pill-group" style="align-items:center;">
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;padding:4px 8px;border-radius:8px;background:var(--surface);border:1px solid var(--border);">
+            <input type="checkbox" id="objAutoNextChk" ${state.objAutoNext ? 'checked' : ''} style="accent-color:var(--primary);" />
+            <span>答对自动下一题</span>
+          </label>
+          <button class="btn btn-sm" id="objShuffleBtn">${objShuffledIds ? '↩ 恢复章节顺序' : '🎲 随机乱序刷题'}</button>
+        </div>
+      </div>
+
+      ${list.length ? `<div class="q-nav-grid" style="max-height:126px;overflow-y:auto;padding:4px 2px;">${dotsHtml}</div>` : ''}
+
+      ${cardHtml}
+    `;
+
+    $('#startObj50Btn').addEventListener('click', () => {
+      state.activeView = 'mock';
+      saveState();
+      startMockExam('obj50');
+    });
+
+    const emptyExamBtn = $('#emptyObjExamBtn');
+    if (emptyExamBtn) {
+      emptyExamBtn.addEventListener('click', () => {
+        state.activeView = 'mock';
+        saveState();
+        startMockExam('obj50');
+      });
+    }
+
+    root.querySelectorAll('[data-obj-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.objFilter = btn.dataset.objFilter;
+        objIndex = 0;
+        saveState();
+        render();
+      });
+    });
+
+    $('#objAutoNextChk').addEventListener('change', (e) => {
+      state.objAutoNext = e.target.checked;
+      saveState();
+      showToast(state.objAutoNext ? '已开启：答对后自动跳下一题' : '已关闭自动切题');
+    });
+
+    $('#objShuffleBtn').addEventListener('click', () => {
+      if (objShuffledIds) {
+        objShuffledIds = null;
+        showToast('已恢复按章节顺序排列');
+      } else {
+        objShuffledIds = shuffle(allObj.map((q) => q.id));
+        showToast('已随机打乱全部客观题顺序！');
+      }
+      objIndex = 0;
+      render();
+    });
+
+    root.querySelectorAll('[data-obj-goto]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        objIndex = Number(btn.dataset.objGoto);
+        render();
+      });
+    });
+
+    if (list.length) {
+      bindQuestionCardEvents(root, list[objIndex], {
+        hideFeedback: false,
+        context: 'objective'
+      });
     }
   }
 
@@ -1109,6 +1303,18 @@
           const isOk = idx === q.answer;
           ansStore[q.id] = { value: idx, correct: isOk, revealed: true };
           if (!isOk) state.wrongBook[q.id] = true;
+          if (opts.context === 'objective' && isOk && state.objAutoNext) {
+            saveState();
+            render();
+            clearTimeout(window._objNextTimer);
+            window._objNextTimer = setTimeout(() => {
+              if (state.activeView === 'objective' && objIndex < currentList.length - 1) {
+                objIndex++;
+                render();
+              }
+            }, 650);
+            return;
+          }
         }
         saveState();
         render();
@@ -1139,6 +1345,15 @@
         if (!isOk) state.wrongBook[q.id] = true;
         saveState();
         render();
+        if (opts.context === 'objective' && isOk && state.objAutoNext) {
+          clearTimeout(window._objNextTimer);
+          window._objNextTimer = setTimeout(() => {
+            if (state.activeView === 'objective' && objIndex < currentList.length - 1) {
+              objIndex++;
+              render();
+            }
+          }, 650);
+        }
       });
     }
     const revealFillBtn = $('#revealFillBtn');
@@ -1274,6 +1489,8 @@
       prevBtn.addEventListener('click', () => {
         if (opts.context === 'mock') {
           if (mockSession.index > 0) { mockSession.index--; render(); }
+        } else if (opts.context === 'objective') {
+          if (objIndex > 0) { objIndex--; render(); }
         } else {
           if (currentIndex > 0) { currentIndex--; render(); }
         }
@@ -1283,6 +1500,8 @@
       nextBtn.addEventListener('click', () => {
         if (opts.context === 'mock') {
           if (mockSession.index < mockSession.questions.length - 1) { mockSession.index++; render(); }
+        } else if (opts.context === 'objective') {
+          if (objIndex < currentList.length - 1) { objIndex++; render(); }
         } else {
           if (currentIndex < currentList.length - 1) { currentIndex++; render(); }
         }
@@ -1460,6 +1679,14 @@
       const d15 = shuffle(small15Pool).slice(0, 1);
       const d25 = shuffle(big25Pool).slice(0, 1);
       paper = [...singles, ...fills, ...shorts, ...readings, ...d15, ...d25];
+    } else if (mode === 'obj50') {
+      durationMin = 35;
+      modeTitle = '🛡️ 50 题纯客观保底冲刺卷（全自动判分）';
+      subtitle = '30 道单选 + 15 道填空 + 5 道判断 = 50 题（每题 2 分，满分 100 分）';
+      const singles = shuffle(DATA.questions.filter((q) => q.type === 'single')).slice(0, 30);
+      const fills = shuffle(DATA.questions.filter((q) => q.type === 'fill')).slice(0, 15);
+      const judges = shuffle(DATA.questions.filter((q) => q.type === 'judge')).slice(0, 5);
+      paper = [...singles, ...fills, ...judges];
     } else {
       durationMin = 45;
       modeTitle = '⚡ 快速 25 题冲刺卷';
@@ -1526,6 +1753,8 @@
         if (q.type === 'single' || q.type === 'judge' || q.type === 'fill') weight = 1;
         else if (q.type === 'short' || q.type === 'code_output') weight = 5;
         else if (q.type === 'design') weight = (q.id === 'REV-13' || q.id === 'PAST-28') ? 25 : 15;
+      } else if (mockSession.mode === 'obj50') {
+        weight = 2;
       } else {
         if (q.type === 'design') weight = 10;
         else if (q.type === 'short' || q.type === 'code_output') weight = 5;
@@ -1558,13 +1787,14 @@
       }
     });
 
-    const pctScore = mockSession.mode === 'full100' ? score : Math.round((score / maxScore) * 100);
+    const pctScore = (mockSession.mode === 'full100' || mockSession.mode === 'obj50') ? score : Math.round((score / maxScore) * 100);
     mockSession.submitted = true;
     mockSession.result = { pctScore, rawScore: score, maxScore, correctCount, total: mockSession.questions.length, wrongIds, byUnit };
 
+    const modeLabel = mockSession.mode === 'full100' ? '100分全真卷' : (mockSession.mode === 'obj50' ? '50题客观保底卷' : '25题冲刺卷');
     state.mockHistory.unshift({
       date: new Date().toLocaleString(),
-      mode: mockSession.mode === 'full100' ? '100分全真卷' : '25题冲刺卷',
+      mode: modeLabel,
       score: pctScore,
       correct: correctCount,
       total: mockSession.questions.length
@@ -1627,8 +1857,9 @@
             提示：做简答和设计题时请先独立作答，再点击「展开踩分点自查」如实勾选自评，最后点击「交卷判分」。
           </p>
           <div class="pill-group">
-            <button class="btn btn-primary" id="launchFullMockBtn">🏆 启动 100 分全真卷（38 题 · 90 分钟）</button>
-            <button class="btn" id="launchQuickMockBtn">⚡ 启动快速冲刺卷（25 题 · 45 分钟）</button>
+            <button class="btn btn-success" id="launchObj50Btn">🛡️ 50 题纯客观保底卷（35 分钟 · 自动判分）</button>
+            <button class="btn btn-primary" id="launchFullMockBtn">🏆 100 分全真期末卷（38 题 · 90 分钟）</button>
+            <button class="btn" id="launchQuickMockBtn">⚡ 快速冲刺卷（25 题 · 45 分钟）</button>
           </div>
         </div>
 
@@ -1638,6 +1869,7 @@
         </div>
       `;
 
+      $('#launchObj50Btn').addEventListener('click', () => startMockExam('obj50'));
       $('#launchFullMockBtn').addEventListener('click', () => startMockExam('full100'));
       $('#launchQuickMockBtn').addEventListener('click', () => startMockExam('quick25'));
       return;
@@ -1902,7 +2134,7 @@
     // Keyboard shortcuts when not typing in textarea/input
     document.addEventListener('keydown', (e) => {
       if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
-      if (state.activeView !== 'chapter' && !(state.activeView === 'wrong' && wrongDrillActive) && !(state.activeView === 'mock' && mockSession)) {
+      if (state.activeView !== 'chapter' && state.activeView !== 'objective' && !(state.activeView === 'wrong' && wrongDrillActive) && !(state.activeView === 'mock' && mockSession)) {
         return;
       }
       if (e.key === 'ArrowLeft') {
