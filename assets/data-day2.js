@@ -43,7 +43,7 @@
       code: 'class PhoneCard {\n    double balance;\n    void performCharge() { balance += 100.0; }\n    String getInfo() { return "Balance: " + balance; }\n}\nclass Campus201Card extends PhoneCard {\n    String campusName;\n    void setCampusName() { campusName = "NCUT"; }\n    String getInfo() {\n        return "CampusName: " + campusName + ", " + super.getInfo();\n    }\n}\npublic class Main {\n    public static void main(String[] args) {\n        Campus201Card card = new Campus201Card();\n        card.setCampusName();\n        card.performCharge();\n        System.out.println(card.getInfo());\n    }\n}',
       expected: ['CampusName: NCUT, Balance: 100.0'],
       displayAnswer: 'CampusName: NCUT, Balance: 100.0',
-      placeholder: '输入完整输出行',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '`card.setCampusName()` 将 `campusName` 设为 `"NCUT"`。',
         '`card.performCharge()` 调用继承自 `PhoneCard` 的方法，`balance` 从 `0.0` 增加到 `100.0`。',
@@ -178,7 +178,7 @@
       code: 'class Person {\n    String greet() { return "Hello"; }\n}\nclass Chinese extends Person {\n    String greet() { return "NiHao"; }\n}\nclass British extends Person {\n    String greet() { return "Hi"; }\n}\npublic class Main {\n    public static void main(String[] args) {\n        Person[] p = { new Chinese(), new British() };\n        for (Person one : p) {\n            System.out.println(one.greet());\n        }\n    }\n}',
       expected: ['NiHao\nHi', 'NiHao / Hi', 'NiHao/Hi'],
       displayAnswer: 'NiHao\nHi',
-      placeholder: '例如：NiHao / Hi',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '`p[0]` 声明类型为 `Person`，实际类型为 `Chinese`，调用 `greet()` 执行 `Chinese` 重写版本输出 `NiHao`。',
         '`p[1]` 声明类型为 `Person`，实际类型为 `British`，调用 `greet()` 执行 `British` 重写版本输出 `Hi`。'
@@ -227,7 +227,7 @@
       code: 'Person p = new Chinese();\nSystem.out.println(\n    (p instanceof Person) + " " +\n    (p instanceof Chinese) + " " +\n    (p instanceof British)\n);',
       expected: ['true true false'],
       displayAnswer: 'true true false',
-      placeholder: '例如：true true false',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '`p` 的实际对象是 `Chinese`，它是 `Person` 的子类实例，故 `p instanceof Person` 为 `true`。',
         '`p instanceof Chinese` 为 `true`。',
@@ -245,7 +245,7 @@
       code: 'class Person {\n    private String name;\n    Person() { System.out.println("P0"); }\n    void setName(String name) { this.name = name; }\n    String getName() { return name; }\n}\nclass Chinese extends Person {\n    Chinese(String name) {\n        setName(name);\n    }\n}\npublic class Main {\n    public static void main(String[] args) {\n        Chinese c = new Chinese("Zhang");\n        System.out.println(c.getName());\n    }\n}',
       expected: ['P0\nZhang', 'P0 / Zhang', 'P0/Zhang'],
       displayAnswer: 'P0\nZhang',
-      placeholder: '例如：P0 / Zhang',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '`Chinese(String name)` 首行未显式调用 `super(...)` 或 `this(...)`，编译器自动插入 `super();`。',
         '先执行父类 `Person()` 打印 `P0`。',
@@ -356,7 +356,7 @@
       code: 'System.out.println(Integer.parseInt("123") + 123);\nSystem.out.println(Integer.valueOf(123).toString() + 123);',
       expected: ['246\n123123', '246 / 123123', '246/123123'],
       displayAnswer: '246\n123123',
-      placeholder: '例如：246 / 123123',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '第 1 行：`Integer.parseInt("123")` 返回基本类型 `int` 123，`123 + 123` 做算术加法得 `246`。',
         '第 2 行：`toString()` 返回字符串 `"123"`，与 `123` 做字符串拼接得 `"123123"`。'
@@ -373,7 +373,7 @@
       code: 'System.out.println(Math.ceil(-1.1));\nSystem.out.println(Math.floor(-1.9));\nSystem.out.println(Math.round(-0.5));',
       expected: ['-1.0\n-2.0\n0', '-1.0 / -2.0 / 0', '-1.0/-2.0/0'],
       displayAnswer: '-1.0\n-2.0\n0',
-      placeholder: '例如：-1.0 / -2.0 / 0',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '`Math.ceil(-1.1)` 向上（正无穷方向）取整，返回 `double` `-1.0`。',
         '`Math.floor(-1.9)` 向下（负无穷方向）取整，返回 `double` `-2.0`。',
@@ -391,7 +391,7 @@
       code: 'Vector<String> rooms = new Vector<>();\nrooms.add("east");\nrooms.add("west");\nrooms.add("north");\nrooms.remove(0);\nSystem.out.println(rooms.get(0));\nSystem.out.println(rooms.size());',
       expected: ['west\n2', 'west / 2', 'west/2'],
       displayAnswer: 'west\n2',
-      placeholder: '例如：west / 2',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '依次添加后列表为 `["east", "west", "north"]`。',
         '`rooms.remove(0)` 删除下标 0 的 `"east"`，后面元素整体前移，变为 `["west", "north"]`。',
@@ -409,7 +409,7 @@
       code: 'Vector<Integer> v = new Vector<>();\nfor (int i = 1; i <= 5; i++) v.add(i);\nv.remove(3);\nv.add(3);\nv.remove(Integer.valueOf(3));\nSystem.out.println(v);',
       expected: ['[1, 2, 5, 3]', '[1,2,5,3]'],
       displayAnswer: '[1, 2, 5, 3]',
-      placeholder: '例如：[1, 2, 5, 3]',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '循环结束后 `v = [1, 2, 3, 4, 5]`。',
         '`v.remove(3)` 匹配 `remove(int index)`，删除下标 3 的元素 `4` → `[1, 2, 3, 5]`。',
@@ -460,7 +460,7 @@
       code: 'String label = "robot";\nSystem.out.println(label.charAt(2));\nSystem.out.println("".isEmpty());\nSystem.out.println(" ".isEmpty());\nSystem.out.println("你好！".length());',
       expected: ['b\ntrue\nfalse\n3', 'b / true / false / 3', 'b/true/false/3'],
       displayAnswer: 'b\ntrue\nfalse\n3',
-      placeholder: '例如：b / true / false / 3',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '`"robot"` 下标 0=r, 1=o, 2=b，故 `charAt(2)` 为 `b`。',
         '`""` 长度为 0，`isEmpty()` 为 `true`。',
@@ -495,7 +495,7 @@
       code: 'String code = "NCUT-2026X";\nString sub = code.substring(0, 9);\nSystem.out.println(sub + ":" + sub.endsWith("6"));',
       expected: ['NCUT-2026:true'],
       displayAnswer: 'NCUT-2026:true',
-      placeholder: '例如：NCUT-2026:true',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '`substring(0, 9)` 左闭右开，取下标 0 到 8 共 9 个字符：`"NCUT-2026"`（不包含下标 9 的 `\'X\'`）。',
         '`"NCUT-2026".endsWith("6")` 返回 `true`。',
@@ -532,7 +532,7 @@
       code: 'static long f(int n) {\n    if (n == 0 || n == 1) {\n        return n;\n    }\n    return f(n - 1) + f(n - 2);\n}',
       expected: ['8'],
       displayAnswer: '8',
-      placeholder: '输入一个整数',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         'F(0)=0, F(1)=1',
         'F(2)=1, F(3)=2, F(4)=3, F(5)=5',
@@ -577,7 +577,7 @@
       code: 'for (int j = 0; j < array.length - 1; j++) {\n    if (array[j] > array[j + 1]) {\n        int temp = array[j];\n        array[j] = array[j + 1];\n        array[j + 1] = temp;\n    }\n}',
       expected: ['8 27 44 1 59', '8,27,44,1,59', '8, 27, 44, 1, 59'],
       displayAnswer: '8 27 44 1 59',
-      placeholder: '例如：8 27 44 1 59',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         'j=0: 27>8 交换 → {8, 27, 59, 44, 1}',
         'j=1: 27<59 不换 → {8, 27, 59, 44, 1}',
@@ -639,7 +639,7 @@
       code: 'int[] array = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};\nint low = 0, high = array.length - 1, key = 6;\nwhile (low <= high) {\n    int mid = (low + high) / 2;\n    System.out.print(mid + " ");\n    if (array[mid] == key) break;\n    else if (array[mid] < key) low = mid + 1;\n    else high = mid - 1;\n}',
       expected: ['4 7 5', '4,7,5', '4, 7, 5'],
       displayAnswer: '4 7 5',
-      placeholder: '例如：4 7 5',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '第 1 轮：low=0, high=9 → mid=(0+9)/2=4，array[4]=5 < 6 → low = 5',
         '第 2 轮：low=5, high=9 → mid=(5+9)/2=7，array[7]=8 > 6 → high = 6',

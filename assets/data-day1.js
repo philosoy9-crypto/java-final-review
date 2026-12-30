@@ -202,7 +202,7 @@
       code: 'System.out.println("===" + 100 + 200);\nSystem.out.println(100 + 200 + "===");',
       expected: ['===100200\n300===', '===100200 / 300===', '===100200/300==='],
       displayAnswer: '===100200\n300===',
-      placeholder: '例如：===100200 / 300===',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '第 1 行：`+` 从左向右结合，`"===" + 100` 先做字符串拼接得到 `"===100"`，再拼 `200` 得到 `"===100200"`。',
         '第 2 行：左侧 `100 + 200` 两边均为 `int`，先做数值加法得到 `300`，再与 `"==="` 拼接得到 `"300==="`。'
@@ -219,7 +219,7 @@
       code: 'System.out.println(47 / 15);\nSystem.out.println(47 % 15);\nSystem.out.println(-7 / 3);\nSystem.out.println(-7 % 3);',
       expected: ['3\n2\n-2\n-1', '3 / 2 / -2 / -1', '3/2/-2/-1', '3 2 -2 -1'],
       displayAnswer: '3\n2\n-2\n-1',
-      placeholder: '例如：3 / 2 / -2 / -1',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '47 / 15 = 3（整型相除向零截断）',
         '47 % 15 = 2（47 = 3 * 15 + 2）',
@@ -238,7 +238,7 @@
       code: 'int left = 7;\nint right = 1;\nint total = ++left + right++;\nSystem.out.println(left + "," + right + "," + total);',
       expected: ['8,2,9', '8, 2, 9'],
       displayAnswer: '8,2,9',
-      placeholder: '例如：8,2,9',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '`++left` 先将 `left` 从 7 自增为 8，并交出新值 8。',
         '`right++` 先交出旧值 1 参与加法，再将 `right` 从 1 更新为 2。',
@@ -257,7 +257,7 @@
       code: 'int j = 0;\nfor (int i = 0; i < 100; i++) {\n    j = j++;\n}\nSystem.out.println(j);',
       expected: ['0'],
       displayAnswer: '0',
-      placeholder: '输入一个整数',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '每轮计算右侧 `j++` 时：先取出旧值 0 作为表达式结果暂存，再将 `j` 自增为 1。',
         '随后执行赋值 `j = (暂存的旧值 0)`，最后一次写入把 0 覆盖回 `j`。',
@@ -275,7 +275,7 @@
       code: 'int x = 3, y = 5;\nboolean b1 = x > y && x++ == y--;\nSystem.out.println(x + "," + y);\n\nx = 3; y = 5;\nboolean b2 = x > y & x++ == y--;\nSystem.out.println(x + "," + y);',
       expected: ['3,5\n4,4', '3,5 / 4,4', '3,5/4,4', '3, 5 / 4, 4'],
       displayAnswer: '3,5\n4,4',
-      placeholder: '例如：3,5 / 4,4',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '第 1 段：`&&` 是简洁（短路）与，`x > y`（3 > 5）为 false，右侧 `x++ == y--` 直接被跳过，故 `x=3, y=5`。',
         '第 2 段：`&` 是非简洁（非短路）与，尽管 `x > y` 为 false，仍会执行右侧 `x++ == y--`，故 `x=4, y=4`。'
@@ -308,7 +308,7 @@
       code: 'int presses = 0;\ndo {\n    presses++;\n} while (presses < 0);\nSystem.out.println(presses);',
       expected: ['1'],
       displayAnswer: '1',
-      placeholder: '输入一个整数',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '进入 `do` 循环体，先执行 `presses++`，此时 `presses` 变为 1。',
         '判断条件 `presses < 0`（1 < 0）为 false，循环终止。',
@@ -342,7 +342,7 @@
       code: 'int[][] shelves = new int[3][2];\nSystem.out.println(shelves.length);\nSystem.out.println(shelves[1].length);\nSystem.out.println(shelves[2][1]);',
       expected: ['3\n2\n0', '3 / 2 / 0', '3/2/0', '3 2 0'],
       displayAnswer: '3\n2\n0',
-      placeholder: '例如：3 / 2 / 0',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '`shelves` 有 3 行，故 `shelves.length == 3`。',
         '每行长度为 2，故 `shelves[1].length == 2`。',
@@ -521,7 +521,7 @@
       code: 'class Badge {\n    static int issued;\n    static {\n        issued = 10;\n    }\n    private String title;\n    Badge(String title) {\n        this.title = title;\n        issued++;\n    }\n}\npublic class Main {\n    public static void main(String[] args) {\n        Badge a = new Badge("VIP");\n        Badge b = new Badge("Staff");\n        System.out.println(a.issued + "," + Badge.issued);\n    }\n}',
       expected: ['12,12', '12, 12'],
       displayAnswer: '12,12',
-      placeholder: '例如：12,12',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '首次加载 `Badge` 类时执行静态初始化块，`Badge.issued` 变为 10。',
         '`new Badge("VIP")` 执行构造，`issued` 自增为 11。',

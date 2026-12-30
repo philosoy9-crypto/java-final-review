@@ -38,7 +38,7 @@
       prompt: '【客观填空】Java 程序编译后生成的字节码由 ______（填 3 个大写字母缩写）负责加载与执行，从而实现跨平台运行。',
       expected: ['JVM', 'jvm'],
       displayAnswer: 'JVM',
-      placeholder: '填 3 个字母缩写',
+      placeholder: '请输入你的答案',
       explanation: 'JVM（Java Virtual Machine，Java 虚拟机）负责执行 `.class` 字节码并屏蔽底层操作系统差异。'
     },
     {
@@ -47,7 +47,7 @@
       prompt: '【客观填空】在命令行中把源文件 `Demo.java` 编译为字节码文件，应执行的命令是 `______ Demo.java`（只填命令名）。',
       expected: ['javac'],
       displayAnswer: 'javac',
-      placeholder: '只填命令名',
+      placeholder: '请输入你的答案',
       explanation: '`javac` 用于编译 `.java` 源文件；`java` 用于运行编译后的主类。'
     },
 
@@ -153,7 +153,7 @@
       prompt: '【客观填空】Java 中的“简洁或”（短路逻辑或）运算符是 ______。',
       expected: ['||'],
       displayAnswer: '||',
-      placeholder: '输入运算符',
+      placeholder: '请输入你的答案',
       explanation: '简洁（短路）逻辑与是 `&&`，简洁（短路）逻辑或是 `||`。'
     },
     {
@@ -162,7 +162,7 @@
       prompt: '【客观填空】Java 中，双精度浮点型（常用小数的默认类型）的关键字是 ______。',
       expected: ['double'],
       displayAnswer: 'double',
-      placeholder: '输入数据类型关键字',
+      placeholder: '请输入你的答案',
       explanation: '单精度浮点型是 `float`，双精度浮点型是 `double`（64 位，也是小数字面量的默认类型）。'
     },
     {
@@ -171,7 +171,7 @@
       prompt: '【客观填空】已知 `int m = 19;`，表达式 `m % 5` 的值是 ______。',
       expected: ['4'],
       displayAnswer: '4',
-      placeholder: '输入整数结果',
+      placeholder: '请输入你的答案',
       explanation: '`19 = 3 * 5 + 4`，取余运算 `19 % 5` 结果为 `4`。'
     },
     {
@@ -180,7 +180,7 @@
       prompt: '【客观填空】在循环体中，用于立即结束【整个当前循环】的跳转关键字是 ______；用于只跳过本轮剩余语句进入下一轮的关键字是 `continue`。',
       expected: ['break'],
       displayAnswer: 'break',
-      placeholder: '输入跳转关键字',
+      placeholder: '请输入你的答案',
       explanation: '`break` 直接退出当前循环；`continue` 跳到本轮末尾继续下一轮。'
     },
     {
@@ -189,7 +189,7 @@
       prompt: '【客观填空】已知二维数组 `int[][] a = new int[4][3];`，表达式 `a.length` 的值是 ______。',
       expected: ['4'],
       displayAnswer: '4',
-      placeholder: '输入整数',
+      placeholder: '请输入你的答案',
       explanation: '二维数组 `a.length` 表示行数（4），`a[i].length` 表示第 `i` 行的列数（3）。'
     },
     {
@@ -198,7 +198,7 @@
       prompt: '【客观填空】已知 `int n = 10;`，执行语句 `n = n++;` 后，变量 `n` 的值是 ______。',
       expected: ['10'],
       displayAnswer: '10',
-      placeholder: '输入整数',
+      placeholder: '请输入你的答案',
       explanation: '高频陷阱：`n++` 先交出旧值 `10`，随后 `n` 自增为 `11`，但最后的赋值 `n = 10` 又把旧值写回，最终仍为 `10`。'
     },
 
@@ -261,7 +261,7 @@
       prompt: '【客观填空】在 Java 中，使用关键字 ______ 配合构造方法可以在堆内存中创建一个类的新对象实例。',
       expected: ['new'],
       displayAnswer: 'new',
-      placeholder: '输入 Java 关键字',
+      placeholder: '请输入你的答案',
       explanation: '语法为 `类名 对象名 = new 构造方法(实参);`。'
     },
     {
@@ -270,7 +270,7 @@
       prompt: '【客观填空】为了实现封装、阻止外部类直接读写某个字段，通常应使用访问控制修饰符 ______ 修饰该字段。',
       expected: ['private'],
       displayAnswer: 'private',
-      placeholder: '输入访问控制符',
+      placeholder: '请输入你的答案',
       explanation: '`private` 仅允许在本类内部访问，外部必须通过受控的 getter/setter 交互。'
     },
 
@@ -341,7 +341,7 @@
       prompt: '【客观填空】在 Java 中，用来声明不可再次赋值的常量（或不可被继承的类、不可被重写的方法）的关键字是 ______。',
       expected: ['final'],
       displayAnswer: 'final',
-      placeholder: '输入 Java 关键字',
+      placeholder: '请输入你的答案',
       explanation: '`final` 修饰变量为常量不可二次赋值，修饰方法不可重写，修饰类不可继承。'
     },
     {
@@ -350,7 +350,7 @@
       prompt: '【客观填空】用于声明属于整个类、由该类所有实例共同共享的成员（字段或方法）的关键字是 ______。',
       expected: ['static'],
       displayAnswer: 'static',
-      placeholder: '输入 Java 关键字',
+      placeholder: '请输入你的答案',
       explanation: '`static` 修饰静态域和静态方法，归类所有而非单个对象。'
     },
 
@@ -385,7 +385,7 @@
       prompt: '【客观填空】声明子类 `Dog` 继承父类 `Animal` 时，类头应写作 `class Dog ______ Animal`。',
       expected: ['extends'],
       displayAnswer: 'extends',
-      placeholder: '输入 Java 关键字',
+      placeholder: '请输入你的答案',
       explanation: 'Java 中类继承使用 `extends` 关键字，且只支持单继承。'
     },
 
@@ -480,7 +480,7 @@
       prompt: '【客观填空】在 Java 中，用来定义一个接口的关键字是 ______。',
       expected: ['interface'],
       displayAnswer: 'interface',
-      placeholder: '输入 Java 关键字',
+      placeholder: '请输入你的答案',
       explanation: '声明接口用 `interface 接口名 { ... }`，实现接口用 `implements`。'
     },
     {
@@ -489,7 +489,7 @@
       prompt: '【客观填空】在向下类型转换前，用于判断对象是否属于指定类型或其子类实例的运算符是 ______。',
       expected: ['instanceof'],
       displayAnswer: 'instanceof',
-      placeholder: '输入运算符（全小写）',
+      placeholder: '请输入你的答案',
       explanation: '`obj instanceof Type` 返回 `boolean`，可避免不安全强转抛出 `ClassCastException`。'
     },
     {
@@ -498,7 +498,7 @@
       prompt: '【客观填空】在 Java 源文件中，用于引入其他包中的类（如 `java.util.Vector`）的关键字是 ______。',
       expected: ['import'],
       displayAnswer: 'import',
-      placeholder: '输入 Java 关键字',
+      placeholder: '请输入你的答案',
       explanation: '`package` 声明本文件所属包（首条语句），`import` 导入外部包中的类（位于所有类定义之前）。'
     },
     {
@@ -507,7 +507,7 @@
       prompt: '【客观填空】如果将实际类型为 `Person` 的对象强制转换为子类 `Chinese`，程序在运行时会抛出异常 ______（填异常类名）。',
       expected: ['ClassCastException', 'java.lang.ClassCastException'],
       displayAnswer: 'ClassCastException',
-      placeholder: '输入异常类名',
+      placeholder: '请输入你的答案',
       explanation: '向下转型目标类型与对象实际类型不兼容时，运行时抛出 `ClassCastException`。'
     },
 
@@ -581,7 +581,7 @@
       prompt: '【客观填空】已知 `String s = "Hello";`，表达式 `s.substring(1, 4)` 返回的字符串是 ______。',
       expected: ['"ell"', 'ell'],
       displayAnswer: '"ell"',
-      placeholder: '例如："ell"',
+      placeholder: '请输入你的答案',
       explanation: '左闭右开 `[1, 4)`，取下标 1(`e`)、2(`l`)、3(`l`)，返回 `"ell"`。'
     },
     {
@@ -590,7 +590,7 @@
       prompt: '【客观填空】获取 `Vector` 对象 `list` 中当前元素个数，应调用的方法是 `list.`______（填方法名）。',
       expected: ['size', 'size()'],
       displayAnswer: 'size()',
-      placeholder: '例如：size()',
+      placeholder: '请输入你的答案',
       explanation: '`Vector` 用 `size()` 获取元素个数，`get(i)` 获取第 `i` 个元素，`add(e)` 追加元素。'
     },
     {
@@ -599,7 +599,7 @@
       prompt: '【客观填空】Java 基本数据类型 `int` 对应的包装类类名是 ______（注意首字母大写）。',
       expected: ['Integer'],
       displayAnswer: 'Integer',
-      placeholder: '输入包装类名',
+      placeholder: '请输入你的答案',
       explanation: '`int → Integer`，`char → Character`，其余 6 种基本类型包装类均为首字母大写（`Boolean`/`Double` 等）。'
     },
     {
@@ -608,7 +608,7 @@
       prompt: '【客观填空】当引用变量 `String s = null;` 时直接调用 `s.length()`，程序会在运行时抛出异常 ______（填异常类名）。',
       expected: ['NullPointerException', 'java.lang.NullPointerException'],
       displayAnswer: 'NullPointerException',
-      placeholder: '输入异常类名',
+      placeholder: '请输入你的答案',
       explanation: '对 `null` 空引用调用任何实例方法或访问实例字段，都会立即抛出 `NullPointerException`。'
     },
 
@@ -653,7 +653,7 @@
       prompt: '【客观填空】在标准二分查找代码中，当目标元素 `key` 不存在于数组中时，方法通常约定返回整数 ______ 表示未找到。',
       expected: ['-1'],
       displayAnswer: '-1',
-      placeholder: '输入整数',
+      placeholder: '请输入你的答案',
       explanation: '合法数组下标从 `0` 开始，因此查找失败通常返回 `-1`。'
     },
 
@@ -711,7 +711,7 @@
       prompt: '【客观填空】在方法声明头部列出该方法可能抛出的异常类型，使用的关键字是 ______（注意与方法体内抛异常对象的 `throw` 区分）。',
       expected: ['throws'],
       displayAnswer: 'throws',
-      placeholder: '输入 Java 关键字',
+      placeholder: '请输入你的答案',
       explanation: '`throw` 在方法体中抛出一个异常对象；`throws` 写在方法头声明可能抛出的异常类。'
     },
     {
@@ -720,7 +720,7 @@
       prompt: '【客观填空】Java 中用于多线程协调与互斥同步（修饰同步方法或同步代码块）的关键字是 ______。',
       expected: ['synchronized'],
       displayAnswer: 'synchronized',
-      placeholder: '输入 Java 关键字',
+      placeholder: '请输入你的答案',
       explanation: '`synchronized` 用于保证同一时刻只有一个线程进入受保护的临界区。'
     },
 
@@ -752,7 +752,7 @@
       prompt: '【客观填空】使用 `BufferedReader.readLine()` 读取文本文件，当到达文件末尾没有新内容可读时，该方法返回 ______。',
       expected: ['null'],
       displayAnswer: 'null',
-      placeholder: '输入返回值',
+      placeholder: '请输入你的答案',
       explanation: '读到空行返回 `""`，到达文件末尾（EOF）返回 `null`。'
     },
     {
@@ -761,7 +761,7 @@
       prompt: '【客观填空】使用字节流 `FileInputStream.read(byte[] buf)` 读取文件时，到达文件末尾会返回整数 ______。',
       expected: ['-1'],
       displayAnswer: '-1',
-      placeholder: '输入整数返回值',
+      placeholder: '请输入你的答案',
       explanation: '字节流/字符流的 `read(...)` 到达文件末尾固定返回 `-1`。'
     },
 
@@ -793,7 +793,7 @@
       prompt: '【客观填空】TCP 服务器端使用 `ServerSocket` 监听端口后，调用阻塞方法 `accept()` 返回一个用于与该客户端通信的 ______ 类型对象（填类名）。',
       expected: ['Socket'],
       displayAnswer: 'Socket',
-      placeholder: '输入类名',
+      placeholder: '请输入你的答案',
       explanation: '`Socket client = listener.accept();` 返回已连接的 `Socket` 对象，服务器通过它获取输入输出流回复客户端。'
     },
 
@@ -830,7 +830,7 @@
       prompt: '【客观填空】通过 `Statement` 对象 `stmt` 执行一条 `SELECT` 查询语句并获取 `ResultSet` 结果集，应调用的方法是 `stmt.`______`(sql)`（只填方法名）。',
       expected: ['executeQuery', 'executeQuery(sql)'],
       displayAnswer: 'executeQuery',
-      placeholder: '输入方法名',
+      placeholder: '请输入你的答案',
       explanation: '`stmt.executeQuery(sql)` 用于执行 `SELECT` 查询并返回 `ResultSet`。'
     }
   ];

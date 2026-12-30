@@ -75,7 +75,7 @@
       code: 'try {\n    for (int i = 1; i >= -1; i--) {\n        int j = 8 / i;\n        System.out.println("i:" + i);\n    }\n} catch (ArithmeticException e) {\n    System.out.println("err");\n} finally {\n    System.out.println("fin");\n}\nSystem.out.println("end");',
       expected: ['i:1\nerr\nfin\nend', 'i:1 / err / fin / end', 'i:1/err/fin/end'],
       displayAnswer: 'i:1\nerr\nfin\nend',
-      placeholder: '例如：i:1 / err / fin / end',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         'i=1：`8 / 1 = 8`，打印 `i:1`。',
         'i=0：`8 / 0` 抛异常，直接跳出整个 for 循环进入 `catch`，打印 `err`（i=-1 不再执行！）。',
@@ -94,7 +94,7 @@
       code: 'int total = 2;\nfor (int divisor : new int[]{3, 0, 4}) {\n    try {\n        total += 12 / divisor;\n    } catch (ArithmeticException e) {\n        System.out.println("skip");\n    } finally {\n        System.out.println(total);\n    }\n}',
       expected: ['6\nskip\n6\n9', '6 / skip / 6 / 9', '6/skip/6/9'],
       displayAnswer: '6\nskip\n6\n9',
-      placeholder: '例如：6 / skip / 6 / 9',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '第 1 轮（divisor=3）：`total = 2 + 12/3 = 6`，不进 catch，finally 打印 `6`。',
         '第 2 轮（divisor=0）：`12 / 0` 抛异常，未完成赋值，`total` 保持 6；进 catch 打印 `skip`，随后 finally 打印 `6`。',
@@ -270,7 +270,7 @@
       code: 'char[] buf = {\'*\', \'*\', \'*\', \'*\', \'*\', \'*\', \'*\', \'*\', \'*\', \'*\'};\ntry (BufferedReader br = new BufferedReader(new FileReader("ncut.txt"))) {\n    int n = br.read(buf, 0, 6);\n    System.out.println(new String(buf));\n    br.read(buf, n, 4);\n    System.out.println(new String(buf));\n}',
       expected: ['北方工业大学****\n北方工业大学信息学院', '北方工业大学**** / 北方工业大学信息学院', '北方工业大学****/北方工业大学信息学院'],
       displayAnswer: '北方工业大学****\n北方工业大学信息学院',
-      placeholder: '例如：北方工业大学**** / 北方工业大学信息学院',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '首次 `br.read(buf, 0, 6)` 从下标 0 覆盖写入前 6 个汉字 `"北方工业大学"`，后 4 位仍为 `*`，输出 `北方工业大学****`，返回 `n = 6`。',
         '第二次 `br.read(buf, 6, 4)` 从下标 6 继续写入后 4 个汉字 `"信息学院"`，输出 `北方工业大学信息学院`。'
@@ -430,7 +430,7 @@
       code: 'int number = 0;\nString[] reqs = {"签到", "查询", "签到"};\nfor (String request : reqs) {\n    String reply = "签到".equals(request)\n        ? "签到成功 #" + number++ : "未知请求";\n    System.out.println(reply);\n}',
       expected: ['签到成功 #0\n未知请求\n签到成功 #1', '签到成功 #0 / 未知请求 / 签到成功 #1', '签到成功 #0/未知请求/签到成功 #1'],
       displayAnswer: '签到成功 #0\n未知请求\n签到成功 #1',
-      placeholder: '例如：签到成功 #0 / 未知请求 / 签到成功 #1',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '第 1 次 `"签到"`：匹配，先用旧值 0 输出 `签到成功 #0`，`number` 变为 1。',
         '第 2 次 `"查询"`：不匹配，不执行 `number++`，输出 `未知请求`。',
@@ -577,7 +577,7 @@
       code: 'int n = 23;\nSystem.out.println(n / 5);\nSystem.out.println(n % 5);\nn = n++;\nSystem.out.println(n);',
       expected: ['4\n3\n23', '4 / 3 / 23', '4/3/23', '4 3 23'],
       displayAnswer: '4\n3\n23',
-      placeholder: '例如：4 / 3 / 23',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '`23 / 5 = 4`（整型相除向零截断）。',
         '`23 % 5 = 3`。',
@@ -595,7 +595,7 @@
       code: 'int n = 23;\nSystem.out.println(n / 5);\nSystem.out.println(n % 5);\nn++;\nSystem.out.println(++n);',
       expected: ['4\n3\n25', '4 / 3 / 25', '4/3/25', '4 3 25'],
       displayAnswer: '4\n3\n25',
-      placeholder: '例如：4 / 3 / 25',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '第 1 行：`23 / 5 = 4`。',
         '第 2 行：`23 % 5 = 3`。',
@@ -631,7 +631,7 @@
       code: 'int total = 0;\nfor (int x : new int[]{4, 2, 9, 6, 8}) {\n    if (x % 2 != 0) continue;\n    total += x;\n    if (total >= 10) break; // 比较保留与删除此行\n}',
       expected: ['12,20', '12, 20', '12 / 20', '12/20', '12 20'],
       displayAnswer: '12, 20',
-      placeholder: '例如：12, 20',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         'x=4 → total=4；x=2 → total=6；x=9（奇数跳过）；x=6 → total=12。',
         '保留 break：12 >= 10 立即退出，不再处理 8，结果为 12。',
@@ -649,7 +649,7 @@
       code: 'int total = 1;\nfor (int divisor : new int[]{2, 0, 5, 0}) {\n    try {\n        total += 10 / divisor;\n    } catch (ArithmeticException e) {\n        System.out.println("skip");\n    } finally {\n        System.out.println(total);\n    }\n}',
       expected: ['6\nskip\n6\n8\nskip\n8', '6 / skip / 6 / 8 / skip / 8', '6/skip/6/8/skip/8'],
       displayAnswer: '6\nskip\n6\n8\nskip\n8',
-      placeholder: '例如：6 / skip / 6 / 8 / skip / 8',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '第 1 轮（divisor=2）：total = 1 + 5 = 6 → finally 输出 6。',
         '第 2 轮（divisor=0）：除零异常 → catch 输出 skip → finally 输出 6（total 未变）。',
@@ -732,7 +732,7 @@
       code: 'interface Measured { int usage(); }\nabstract class Device implements Measured {\n    private int hours;\n    Device(int hours) { this.hours = hours; }\n    public int getHours() { return hours; }\n}\nclass Light extends Device {\n    Light(int hours) { super(hours); }\n    public int usage() { return 3 * getHours(); }\n}\nclass Fan extends Device {\n    Fan(int hours) { super(hours); }\n    public int usage() { return 5 * getHours(); }\n}\n// main 中：\nVector<Device> devices = new Vector<>();\ndevices.add(new Light(4));\ndevices.add(new Fan(2));\nint total = 0;\nfor (Device d : devices) total += d.usage();\nSystem.out.println(total);',
       expected: ['22'],
       displayAnswer: '22',
-      placeholder: '输入一个整数',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '`new Light(4)`：`usage() = 3 * 4 = 12`。',
         '`new Fan(2)`：`usage() = 5 * 2 = 10`。',

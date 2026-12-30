@@ -187,7 +187,7 @@
       prompt: '【真题填空 · 第1题】Java 中的“简洁与”（短路逻辑与）运算符是 ______。',
       expected: ['&&'],
       displayAnswer: '&&',
-      placeholder: '输入运算符，如 &&',
+      placeholder: '请输入你的答案',
       explanation: 'Java 逻辑运算中 `&&` 是简洁与（短路与），`||` 是简洁或（短路或）；单个 `&`、`|` 是非简洁逻辑运算符。'
     },
     {
@@ -196,7 +196,7 @@
       prompt: '【真题填空 · 第2题】已知 `int x = 7;`，表达式 `x / 2` 的值是 ______。',
       expected: ['3'],
       displayAnswer: '3',
-      placeholder: '输入计算结果',
+      placeholder: '请输入你的答案',
       explanation: '两个 `int` 相除执行整数除法并向零截断，因此 `7 / 2 == 3`（不是 `3.5`）。'
     },
     {
@@ -205,7 +205,7 @@
       prompt: '【真题填空 · 第3题】Java 单行注释以两个相同的符号开头，这两个符号连写为 ______。',
       expected: ['//'],
       displayAnswer: '//',
-      placeholder: '输入两个连续符号',
+      placeholder: '请输入你的答案',
       explanation: '单行（行）注释使用 `//`，多行（块）注释使用 `/* ... */`。'
     },
     {
@@ -214,7 +214,7 @@
       prompt: '【真题填空 · 第4题】Java 源文件中，用于声明该文件所属包的关键字是 ______。',
       expected: ['package'],
       displayAnswer: 'package',
-      placeholder: '输入 Java 关键字（全小写）',
+      placeholder: '请输入你的答案',
       explanation: '`package` 用于声明编译单元所属的包，必须位于源文件的第一条语句且至多出现一次。'
     },
     {
@@ -223,7 +223,7 @@
       prompt: '【真题填空 · 第5题】在实例方法中，引用当前对象的关键字是 ______。',
       expected: ['this'],
       displayAnswer: 'this',
-      placeholder: '输入 Java 关键字',
+      placeholder: '请输入你的答案',
       explanation: '`this` 代表当前正在调用该实例方法的对象本身，常用于区分成员变量与同名形参。'
     },
     {
@@ -232,7 +232,7 @@
       prompt: '【真题填空 · 第6题】声明抽象类时，需要使用关键字 ______。',
       expected: ['abstract'],
       displayAnswer: 'abstract',
-      placeholder: '输入 Java 关键字',
+      placeholder: '请输入你的答案',
       explanation: '使用 `abstract class 类名` 声明抽象类，抽象类不能直接实例化。'
     },
     {
@@ -241,7 +241,7 @@
       prompt: '【真题填空 · 第7题】已知 `String s = "Java";`，`s.substring(0, 2)` 返回的字符串是 ______。',
       expected: ['"Ja"', 'Ja'],
       displayAnswer: '"Ja"',
-      placeholder: '输入字符串（带或不带双引号均可）',
+      placeholder: '请输入你的答案',
       explanation: '`substring(beginIndex, endIndex)` 采用左闭右开 `[0, 2)`，取出下标 0 和 1 处的字符，返回 `"Ja"`。'
     },
     {
@@ -250,7 +250,7 @@
       prompt: '【真题填空 · 第8题】Java 中，单精度浮点型的关键字是 ______。',
       expected: ['float'],
       displayAnswer: 'float',
-      placeholder: '输入数据类型关键字',
+      placeholder: '请输入你的答案',
       explanation: '单精度浮点型是 `float`（32 位），双精度浮点型是 `double`（64 位）。'
     },
     {
@@ -259,7 +259,7 @@
       prompt: '【真题填空 · 第9题】Java 中，布尔值 `true` 的相反值是 ______。',
       expected: ['false'],
       displayAnswer: 'false',
-      placeholder: '输入布尔字面量',
+      placeholder: '请输入你的答案',
       explanation: '`boolean` 类型只有 `true` 和 `false` 两个值（全小写）。'
     },
     {
@@ -268,7 +268,7 @@
       prompt: '【真题填空 · 第10题】Java 中，用于存储单个字符的基本数据类型是 ______。',
       expected: ['char'],
       displayAnswer: 'char',
-      placeholder: '输入数据类型关键字',
+      placeholder: '请输入你的答案',
       explanation: '`char` 是用于存储单个 Unicode 字符（16 位）的基本数据类型。'
     },
 
@@ -310,7 +310,7 @@
       code: 'int[] values = {2, 4, 6, 5};\nint total = 0;\nfor (int value : values) {\n    if (value > 4) { // 第(2)问改为 value >= 4\n        total += value;\n    }\n}\nSystem.out.println(total);',
       expected: ['11,15', '11, 15', '11 / 15', '11/15', '11 15'],
       displayAnswer: '11, 15',
-      placeholder: '例如：11, 15',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '原条件 `value > 4`：依次检查 2（跳过）、4（4 > 4 为假，跳过）、6（加入，total=6）、5（加入，total=11）。加入顺序：6, 5；输出 `11`。',
         '改为 `value >= 4`：元素 4 也满足条件被加入（加入顺序：4, 6, 5），输出 `4 + 6 + 5 = 15`。'
@@ -324,7 +324,7 @@
       code: 'class Animal {\n    void speak() {\n        System.out.println("animal");\n    }\n}\nclass Dog extends Animal {\n    @Override\n    void speak() {\n        System.out.println("dog");\n    }\n}\nclass Test {\n    public static void main(String[] args) {\n        Animal first = new Animal();\n        Animal second = new Dog();\n        first.speak();\n        second.speak();\n    }\n}',
       expected: ['animal\ndog', 'animal / dog', 'animal/dog'],
       displayAnswer: 'animal\ndog',
-      placeholder: '例如：animal / dog',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '`first` 声明类型与实际类型均为 `Animal`，`first.speak()` 输出 `animal`。',
         '`second` 的声明类型是 `Animal`，指向对象的实际类型是 `Dog`。',
@@ -339,7 +339,7 @@
       code: 'int x = 10;\nint y = 0;\ntry {\n    System.out.println(x / y);\n} catch (ArithmeticException e) {\n    System.out.println("error");\n}\nSystem.out.println("done");',
       expected: ['error\ndone', 'error / done', 'error/done'],
       displayAnswer: 'error\ndone',
-      placeholder: '例如：error / done',
+      placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
         '`try` 中计算 `x / y`（`10 / 0`）发生整数除以 0，抛出 `ArithmeticException`，`println` 未执行。',
         '异常被紧随的 `catch (ArithmeticException e)` 代码块捕获，输出 `error`。',
@@ -389,7 +389,7 @@
       prompt: '【高频填空】在 Java 类声明中，表示继承父类的关键字是 `extends`，表示实现接口的关键字是 ______。',
       expected: ['implements'],
       displayAnswer: 'implements',
-      placeholder: '输入 Java 关键字',
+      placeholder: '请输入你的答案',
       explanation: '类用 `extends` 单继承父类，用 `implements` 实现一个或多个接口。'
     },
     {
@@ -398,7 +398,7 @@
       prompt: '【高频填空】在子类构造方法中，用来显式调用父类构造方法的关键字是 ______。',
       expected: ['super', 'super()'],
       displayAnswer: 'super',
-      placeholder: '输入 Java 关键字',
+      placeholder: '请输入你的答案',
       explanation: '子类构造首行用 `super(...)` 调用父类构造方法；用 `this(...)` 调用本类重载构造方法。'
     },
     {
@@ -407,7 +407,7 @@
       prompt: '【高频填空】启动一个新的 Java 线程，应当调用 `Thread` 对象的 ______ 方法（填方法名，可带或不带括号）。',
       expected: ['start', 'start()'],
       displayAnswer: 'start()',
-      placeholder: '例如：start()',
+      placeholder: '请输入你的答案',
       explanation: '必须调用 `start()` 启动新线程；直接调用 `run()` 只是在当前线程进行普通方法调用。'
     },
     {
@@ -416,7 +416,7 @@
       prompt: '【高频填空】在 JDBC 查询中，刚获取的 `ResultSet` 游标位于第一行之前，需先调用 `rs.`______ 方法将其移动到下一行。',
       expected: ['next', 'next()'],
       displayAnswer: 'next()',
-      placeholder: '例如：next()',
+      placeholder: '请输入你的答案',
       explanation: '`rs.next()` 返回 `true` 时表示游标已成功移到有效数据行，此时方可调用 `getInt()`/`getString()`。'
     },
     {
@@ -425,7 +425,7 @@
       prompt: '【高频填空】已知 `String s = "robot";`，表达式 `s.charAt(2)` 的返回值是字符 ______（填单字符或带单引号）。',
       expected: ['b', "'b'"],
       displayAnswer: "'b'",
-      placeholder: "例如：'b'",
+      placeholder: '请输入你的答案',
       explanation: '`charAt` 下标从 0 开始：`0:r, 1:o, 2:b`，返回 `char` 类型的 `\'b\'`。'
     },
     {

@@ -48,6 +48,11 @@
   let tplVarStep = {};
   let tplVarShowCode = {};
 
+  // Subjective Java Runner & Deep Review Guide runtime state
+  let designRunResults = {}; // qId -> runResult
+  let reviewGuideTab = 'units'; // 'units' | 'comparisons' | 'playbooks'
+  let reviewGuideUnit = 'all';
+
   // Mock exam runtime state
   let mockSession = null;
   let mockTimerId = null;
@@ -96,7 +101,9 @@
 
   function formatInline(text) {
     const escaped = escapeHtml(text);
-    return escaped.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
+    return escaped
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
   }
 
   const JAVA_KEYWORDS = new Set([
@@ -457,6 +464,8 @@
       renderGeneratorView(main);
     } else if (state.activeView === 'templates') {
       renderTemplatesView(main);
+    } else if (state.activeView === 'review_guide') {
+      renderReviewGuideView(main);
     } else if (state.activeView === 'blueprint') {
       renderBlueprintView(main);
     } else if (state.activeView === 'chapter') {
@@ -1114,6 +1123,7 @@
           <span>${state.showKeyPoints ? '收起 ▲' : '展开 ▼'}</span>
         </div>
         ${state.showKeyPoints ? `<ul class="keypoints-list">${keyPointsHtml}</ul>` : ''}
+        ${ch.id === 'REV' ? `<div style="margin-top:10px;"><button type="button" class="btn btn-primary btn-sm" id="revOpenDeepGuideBtn">📚 展开期末专题深度知识精讲（5大单元 + 易混红黑对照表） →</button></div>` : ''}
       </div>
 
       <div class="quiz-toolbar">
@@ -1138,6 +1148,15 @@
       saveState();
       render();
     });
+
+    const revDeepBtn = $('#revOpenDeepGuideBtn');
+    if (revDeepBtn) {
+      revDeepBtn.addEventListener('click', () => {
+        state.activeView = 'review_guide';
+        saveState();
+        render();
+      });
+    }
 
     $('#modePracticeBtn').addEventListener('click', () => {
       state.quizMode = 'practice';
@@ -1264,7 +1283,7 @@
       interactionHtml = `
         <div class="output-box">
           <input type="text" class="fill-input" id="fillAnswerInput"
-            placeholder="${escapeHtml(q.placeholder || '输入填空答案')}"
+            placeholder="请输入你的答案"
             value="${escapeHtml(val)}" ${disabled ? 'disabled' : ''} autocomplete="off" />
           <div class="input-hint">提示：按 Enter 直接核对；字符串/字符答案带或不带引号均可识别。</div>
           ${!disabled && !opts.hideFeedback ? `
@@ -1319,7 +1338,7 @@
       interactionHtml = `
         <div class="output-box">
           <textarea class="output-input" id="outputAnswerInput" rows="3"
-            placeholder="${escapeHtml(q.placeholder || '输入预期输出（多行可用换行或 / 分隔）')}"
+            placeholder="请输入输出结果（多行可换行或用 / 分隔）"
             ${disabled ? 'disabled' : ''}>${escapeHtml(val)}</textarea>
           <div class="input-hint">提示：多行输出支持直接回车换行，也可以用 <code>/</code> 分隔；系统会自动忽略多余空格。</div>
           ${!disabled && !opts.hideFeedback ? `
@@ -1335,10 +1354,136 @@
       const checks = ans.rubricChecked || {};
       const showRef = !!ans.showRef || revealed;
       const disabled = opts.context === 'mock' && mockSession.submitted;
+      const runRes = designRunResults[q.id] || null;
+      const diagByLine = {};
+      if (runRes && Array.isArray(runRes.diagnostics)) {
+        runRes.diagnostics.forEach((d) => {
+          const prev = diagByLine[d.line];
+          if (!prev || d.severity === 'error') diagByLine[d.line] = d;
+        });
+      }
+      const lineCount = Math.max(10, String(userCode).split('\n').length);
+      const gutterHtml = Array.from({ length: lineCount }, (_, idx) => {
+        const ln = idx + 1;
+        const d = diagByLine[ln];
+        const cls = d ? (d.severity === 'error' ? 'has-error' : 'has-warn') : '';
+        const titleAttr = d ? `title="${escapeHtml(d.title)}" data-jump-line="${ln}"` : '';
+        return `<div class="ide-gutter-ln ${cls}" ${titleAttr}>${d && d.severity === 'error' ? '●' : ''}${ln}</div>`;
+      }).join('');
+
+      let runPanelHtml = '';
+      if (runRes) {
+        const errCnt = (runRes.diagnostics || []).filter((d) => d.severity === 'error').length;
+        const panelCls = runRes.ok
+          ? 'ok'
+          : (errCnt > 0 || runRes.runtimeError ? 'err' : (runRes.passedCount > 0 ? 'partial' : 'err'));
+        let headline = '';
+        if (runRes.phase === 'diag_only') {
+          headline = errCnt === 0
+            ? `✅ 语法与结构检查通过${(runRes.diagnostics || []).length ? `（另有 ${runRes.diagnostics.length} 条考点优化建议）` : '，未发现语法错误！'}`
+            : `❌ 发现 ${errCnt} 处语法/编译错误（点击行号直接定位修改）`;
+        } else if (runRes.ok) {
+          headline = `🎉 全部测试通过 (${runRes.passedCount}/${runRes.totalCount}) · 预估得分 ${runRes.estimatedPts}/${runRes.maxPts} 分！`;
+        } else if (errCnt > 0) {
+          headline = `❌ 发现 ${errCnt} 处编译/语法错误，请点击下方行号修改后重测`;
+        } else if (runRes.runtimeError) {
+          headline = `💥 运行时异常：${runRes.runtimeError}`;
+        } else {
+          headline = `⚠️ 通过 ${runRes.passedCount} / ${runRes.totalCount} 个测试用例 · 预估步骤分 ${runRes.estimatedPts}/${runRes.maxPts} 分`;
+        }
+
+        const diagListHtml = (runRes.diagnostics || []).length
+          ? `<div class="diag-list">${runRes.diagnostics.map((d) => `
+              <div class="diag-item ${d.severity === 'warning' ? 'warning' : ''}">
+                <div class="diag-item-top">
+                  <button type="button" class="diag-line-btn" data-jump-line="${d.line}">📍 第 ${d.line} 行</button>
+                  <span class="badge ${d.severity === 'error' ? 'badge-danger' : 'badge-warning'}">${d.severity === 'error' ? '编译/语法错误' : '考点提醒'}</span>
+                  <strong>${escapeHtml(d.title)}</strong>
+                </div>
+                <div style="color:var(--text-muted);">${escapeHtml(d.detail)}</div>
+                ${d.fixHint ? `<div style="margin-top:3px;color:var(--primary);font-weight:600;">💡 修复建议：${escapeHtml(d.fixHint)}</div>` : ''}
+              </div>
+            `).join('')}</div>`
+          : '';
+
+        const rtErrHtml = runRes.runtimeError
+          ? `<div class="diag-item" style="margin:8px 0;"><strong>💥 运行期报错：</strong><code>${escapeHtml(runRes.runtimeError)}</code></div>`
+          : '';
+
+        const testsHtml = (runRes.tests || []).length
+          ? `
+            <div class="data-table-wrap" style="margin-top:10px;background:var(--surface);">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>测试项</th>
+                    <th>输入 / 调用</th>
+                    <th>期望结果</th>
+                    <th>你的结果</th>
+                    <th>状态</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${runRes.tests.map((t) => `
+                    <tr>
+                      <td><strong>${escapeHtml(t.name)}</strong></td>
+                      <td><code class="inline-code">${escapeHtml(t.input)}</code></td>
+                      <td>${escapeHtml(t.expected)}</td>
+                      <td>${escapeHtml(t.actual)}</td>
+                      <td><span class="badge ${t.passed ? 'badge-success' : 'badge-danger'}">${t.passed ? '✅ 通过' : '❌ 未通过'}</span></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `
+          : '';
+
+        const stdoutVal = (runRes.stdout || runRes.realJdkStdout || '').trim();
+        const stdoutHtml = stdoutVal
+          ? `<div style="margin-top:10px;"><div style="font-size:12px;font-weight:700;color:var(--text-muted);">控制台输出（System.out）：</div><div class="stdout-box">${escapeHtml(stdoutVal)}</div></div>`
+          : '';
+
+        const rawJavacHtml = runRes.rawJavacOutput
+          ? `<details style="margin-top:8px;font-size:12px;"><summary style="cursor:pointer;color:var(--text-muted);">查看原始 javac 编译器输出</summary><pre class="stdout-box" style="color:#fca5a5;">${escapeHtml(runRes.rawJavacOutput)}</pre></details>`
+          : '';
+
+        runPanelHtml = `
+          <div class="run-panel ${panelCls}">
+            <div class="run-header">
+              <strong style="font-size:14.5px;">${escapeHtml(headline)}</strong>
+              <span class="badge badge-primary">${escapeHtml(runRes.engine || 'Java 引擎')}</span>
+            </div>
+            ${rtErrHtml}
+            ${diagListHtml}
+            ${testsHtml}
+            ${stdoutHtml}
+            ${rawJavacHtml}
+          </div>
+        `;
+      }
+
+      const hasRunner = !!(window.JAVA_RUNNER && window.JAVA_RUNNER.hasSuite(q.id));
       interactionHtml = `
         <div class="output-box">
-          <label style="display:block;font-size:13px;font-weight:700;margin-bottom:6px;">✍ 手写代码草稿区（支持 Tab 缩进）：</label>
-          <textarea class="code-editor" id="designCodeInput" spellcheck="false" ${disabled ? 'disabled' : ''}>${escapeHtml(userCode)}</textarea>
+          <div class="ide-shell">
+            <div class="ide-toolbar">
+              <span class="ide-toolbar-title">💻 Java 代码编辑与自动评测台（Tab 缩进 · 点击报错行号直达修改）</span>
+              <div class="pill-group">
+                ${!disabled && hasRunner ? `<button type="button" class="btn btn-success btn-sm" id="runDesignBtn">▶ 编译并运行测试</button>` : ''}
+                ${!disabled && hasRunner ? `<button type="button" class="btn btn-sm" id="runDesignCloudBtn" title="优先连接本机 local-java-judge.mjs 或云端真实 javac 校验">☁️ 真实 JDK 验证</button>` : ''}
+                ${!disabled ? `<button type="button" class="btn btn-sm" id="diagDesignBtn">🔍 诊断语法错误</button>` : ''}
+                ${!disabled ? `<button type="button" class="btn btn-sm btn-ghost" style="color:#cbd5e1;" id="resetDesignCodeBtn">↺ 重置代码</button>` : ''}
+              </div>
+            </div>
+            <div class="ide-editor-wrap">
+              <div class="ide-gutter" id="ideGutter">${gutterHtml}</div>
+              <textarea class="ide-textarea" id="designCodeInput" spellcheck="false" ${disabled ? 'disabled' : ''}>${escapeHtml(userCode)}</textarea>
+            </div>
+          </div>
+
+          ${runPanelHtml}
+
           <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn btn-primary" id="toggleDesignRefBtn">${showRef ? '隐藏参考答案与得分点' : '展开得分点自查 & 参考代码'}</button>
             ${!disabled ? `
@@ -1629,9 +1774,34 @@
       });
     }
 
-    // Design code editor
+    // Design code editor + Interactive Java Runner bindings
     const codeEditor = $('#designCodeInput');
+    const ideGutter = $('#ideGutter');
+    function syncIdeGutter() {
+      if (!codeEditor || !ideGutter) return;
+      const lines = Math.max(10, codeEditor.value.split('\n').length);
+      if (ideGutter.children.length !== lines) {
+        ideGutter.innerHTML = Array.from({ length: lines }, (_, i) => `<div class="ide-gutter-ln">${i + 1}</div>`).join('');
+      }
+      ideGutter.scrollTop = codeEditor.scrollTop;
+    }
+    function jumpToEditorLine(lineNo) {
+      if (!codeEditor) return;
+      const lines = codeEditor.value.split('\n');
+      const target = Math.max(1, Math.min(lines.length, lineNo));
+      let startPos = 0;
+      for (let i = 0; i < target - 1; i++) startPos += lines[i].length + 1;
+      const endPos = startPos + (lines[target - 1] || '').length;
+      codeEditor.focus();
+      codeEditor.setSelectionRange(startPos, endPos);
+      codeEditor.scrollTop = Math.max(0, (target - 4) * 22);
+      if (ideGutter) ideGutter.scrollTop = codeEditor.scrollTop;
+    }
+
     if (codeEditor) {
+      codeEditor.addEventListener('scroll', () => {
+        if (ideGutter) ideGutter.scrollTop = codeEditor.scrollTop;
+      });
       codeEditor.addEventListener('keydown', (e) => {
         if (e.key === 'Tab') {
           e.preventDefault();
@@ -1640,11 +1810,100 @@
           codeEditor.value = codeEditor.value.slice(0, s) + '    ' + codeEditor.value.slice(end);
           codeEditor.selectionStart = codeEditor.selectionEnd = s + 4;
           ansStore[q.id] = Object.assign({}, ansStore[q.id], { userCode: codeEditor.value });
+          syncIdeGutter();
         }
       });
       codeEditor.addEventListener('input', () => {
         ansStore[q.id] = Object.assign({}, ansStore[q.id], { userCode: codeEditor.value });
+        syncIdeGutter();
         if (opts.context !== 'mock') saveState();
+      });
+    }
+
+    root.querySelectorAll('[data-jump-line]').forEach((el) => {
+      el.addEventListener('click', () => jumpToEditorLine(Number(el.dataset.jumpLine)));
+    });
+
+    const runDesignBtn = $('#runDesignBtn');
+    if (runDesignBtn && window.JAVA_RUNNER) {
+      runDesignBtn.addEventListener('click', () => {
+        const code = codeEditor ? codeEditor.value : '';
+        const res = window.JAVA_RUNNER.runInstant(q, code);
+        designRunResults[q.id] = res;
+        const cur = ansStore[q.id] || {};
+        ansStore[q.id] = Object.assign({}, cur, { userCode: code });
+        if (res.ok) {
+          ansStore[q.id].correct = true;
+          ansStore[q.id].revealed = true;
+          showToast(`🎉 全部 ${res.totalCount} 组测试通过！预估得分 ${res.estimatedPts}/${res.maxPts} 分！`);
+        } else {
+          const errCnt = (res.diagnostics || []).filter((d) => d.severity === 'error').length;
+          showToast(errCnt > 0 ? `发现 ${errCnt} 处语法/编译错误，点击行号快速定位！` : `已评测：通过 ${res.passedCount}/${res.totalCount} 组测试`);
+        }
+        if (opts.context !== 'mock') saveState();
+        render();
+      });
+    }
+
+    const runCloudBtn = $('#runDesignCloudBtn');
+    if (runCloudBtn && window.JAVA_RUNNER) {
+      runCloudBtn.addEventListener('click', async () => {
+        const code = codeEditor ? codeEditor.value : '';
+        runCloudBtn.disabled = true;
+        runCloudBtn.textContent = '⏳ 正在校验...';
+        try {
+          const res = await window.JAVA_RUNNER.runWithRealJdk(q, code);
+          designRunResults[q.id] = res;
+          const cur = ansStore[q.id] || {};
+          ansStore[q.id] = Object.assign({}, cur, { userCode: code });
+          if (res.ok) {
+            ansStore[q.id].correct = true;
+            ansStore[q.id].revealed = true;
+          }
+          if (opts.context !== 'mock') saveState();
+          showToast(res.realJdkVerified ? '真实 JDK 编译通过并完成单测！' : (res.ok ? '测试全部通过！' : '请查看下方诊断结果与报错行号'));
+          render();
+        } catch (err) {
+          showToast('校验中断，请改用「▶ 编译并运行测试」');
+          runCloudBtn.disabled = false;
+          runCloudBtn.textContent = '☁️ 真实 JDK 验证';
+        }
+      });
+    }
+
+    const diagBtn = $('#diagDesignBtn');
+    if (diagBtn && window.JAVA_RUNNER) {
+      diagBtn.addEventListener('click', () => {
+        const code = codeEditor ? codeEditor.value : '';
+        const diags = window.JAVA_RUNNER.analyzeDiagnostics(code, q);
+        const errCnt = diags.filter((d) => d.severity === 'error').length;
+        designRunResults[q.id] = {
+          engine: '🔍 Java 语法与考点静态诊断',
+          phase: 'diag_only',
+          ok: errCnt === 0,
+          diagnostics: diags,
+          runtimeError: null,
+          stdout: '',
+          tests: [],
+          passedCount: 0,
+          totalCount: 0,
+          estimatedPts: 0,
+          maxPts: q.points || 15
+        };
+        showToast(errCnt === 0 ? '未检测到语法错误，可以点击「▶ 编译并运行测试」！' : `检测到 ${errCnt} 处错误，点击行号跳转修正！`);
+        render();
+      });
+    }
+
+    const resetCodeBtn = $('#resetDesignCodeBtn');
+    if (resetCodeBtn) {
+      resetCodeBtn.addEventListener('click', () => {
+        if (!confirm('确定将代码恢复为初始模板框架吗？')) return;
+        const cur = ansStore[q.id] || {};
+        ansStore[q.id] = Object.assign({}, cur, { userCode: q.starterCode || '' });
+        delete designRunResults[q.id];
+        if (opts.context !== 'mock') saveState();
+        render();
       });
     }
 
@@ -2746,6 +3005,116 @@
         }
       });
     });
+  }
+
+  // ==================== VIEW 4.9: FINAL REVIEW DEEP STUDY GUIDE ====================
+  function renderReviewGuideView(root) {
+    const guide = DATA.reviewDeepGuide;
+    if (!guide) {
+      root.innerHTML = '<div class="card">期末专题深度精讲数据未加载。</div>';
+      return;
+    }
+
+    let tabBody = '';
+    if (reviewGuideTab === 'units') {
+      const unitPills = [
+        { id: 'all', label: '全部 5 个知识单元' },
+        ...guide.unitGuides.map((u) => ({ id: u.id, label: u.unit }))
+      ];
+      const shown = guide.unitGuides.filter((u) => reviewGuideUnit === 'all' || u.id === reviewGuideUnit);
+      tabBody = `
+        <div class="quiz-toolbar">
+          <div class="pill-group">
+            ${unitPills.map((p) => `<button type="button" class="filter-pill ${reviewGuideUnit === p.id ? 'active' : ''}" data-rg-unit="${p.id}">${escapeHtml(p.label)}</button>`).join('')}
+          </div>
+        </div>
+        ${shown.map((u) => `
+          <section class="deep-unit-card">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+              <div>
+                <span class="chapter-code">${u.id}</span>
+                <strong style="font-size:17px;margin-left:6px;">${escapeHtml(u.unit)} · ${escapeHtml(u.title)}</strong>
+              </div>
+              <span class="badge badge-danger">${escapeHtml(u.weight)}</span>
+            </div>
+            ${u.sections.map((sec) => `
+              <div class="deep-sec">
+                <div class="deep-sec-title">${escapeHtml(sec.heading)}</div>
+                <ul>
+                  ${sec.points.map((pt) => `<li>${formatInline(pt)}</li>`).join('')}
+                </ul>
+              </div>
+            `).join('')}
+          </section>
+        `).join('')}
+      `;
+    } else if (reviewGuideTab === 'comparisons') {
+      tabBody = guide.comparisons.map((cmp) => `
+        <section class="card">
+          <h2 style="margin:0 0 12px;font-size:16.5px;">${escapeHtml(cmp.title)}</h2>
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>${cmp.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr>
+              </thead>
+              <tbody>
+                ${cmp.rows.map((r) => `<tr>${r.map((cell, ci) => `<td>${ci === 0 ? `<strong>${formatInline(cell)}</strong>` : formatInline(cell)}</td>`).join('')}</tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `).join('');
+    } else {
+      tabBody = `
+        <div class="playbook-grid">
+          ${guide.examPlaybooks.map((pb) => `
+            <article class="card" style="margin-bottom:0;">
+              <div style="margin-bottom:8px;"><span class="badge badge-primary">${escapeHtml(pb.badge)}</span></div>
+              <h3 style="margin:0 0 10px;font-size:16px;">${escapeHtml(pb.title)}</h3>
+              <ul style="margin:0;padding-left:18px;font-size:13.5px;line-height:1.75;">
+                ${pb.tips.map((tip) => `<li style="margin-bottom:6px;">${formatInline(tip)}</li>`).join('')}
+              </ul>
+            </article>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    root.innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">${escapeHtml(guide.title)}</h1>
+          <p class="page-desc">${escapeHtml(guide.subtitle)}</p>
+        </div>
+        <div class="pill-group">
+          <button type="button" class="btn btn-primary" id="rgGoRevBtn">🎯 去刷 REV 综合压轴题 →</button>
+          <button type="button" class="btn" id="rgGoPastBtn">🔥 往年真题演练</button>
+        </div>
+      </div>
+
+      <div class="pill-group" style="margin-bottom:16px;">
+        <button type="button" class="btn ${reviewGuideTab === 'units' ? 'btn-primary' : ''}" data-rg-tab="units">🧭 五大单元深度精讲</button>
+        <button type="button" class="btn ${reviewGuideTab === 'comparisons' ? 'btn-primary' : ''}" data-rg-tab="comparisons">⚖️ 易混知识点红黑对照表 (${guide.comparisons.length}张)</button>
+        <button type="button" class="btn ${reviewGuideTab === 'playbooks' ? 'btn-primary' : ''}" data-rg-tab="playbooks">🏆 四大题型考场实战攻略</button>
+      </div>
+
+      ${tabBody}
+    `;
+
+    root.querySelectorAll('[data-rg-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        reviewGuideTab = btn.dataset.rgTab;
+        render();
+      });
+    });
+    root.querySelectorAll('[data-rg-unit]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        reviewGuideUnit = btn.dataset.rgUnit;
+        render();
+      });
+    });
+    $('#rgGoRevBtn').addEventListener('click', () => openChapter('REV'));
+    $('#rgGoPastBtn').addEventListener('click', () => openChapter('PAST'));
   }
 
   // ==================== VIEW 5: CHEAT SHEET ====================

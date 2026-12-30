@@ -1549,6 +1549,233 @@ a:hover {
   font-size: 13.5px;
 }
 
+/* Interactive Java Code IDE & Line-Level Error Highlighter */
+.ide-shell {
+  border: 1.5px solid var(--code-border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--code-bg);
+  margin-bottom: 12px;
+}
+
+.ide-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid var(--code-border);
+}
+
+.ide-toolbar-title {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #cbd5e1;
+  font-weight: 700;
+}
+
+.ide-editor-wrap {
+  display: flex;
+  position: relative;
+  height: 280px;
+  background: var(--code-bg);
+}
+
+.ide-gutter {
+  width: 48px;
+  flex-shrink: 0;
+  padding: 12px 6px 12px 4px;
+  background: rgba(0, 0, 0, 0.22);
+  border-right: 1px solid var(--code-border);
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 22px;
+  color: #64748b;
+  text-align: right;
+  overflow: hidden;
+  user-select: none;
+}
+
+.ide-gutter-ln {
+  height: 22px;
+  line-height: 22px;
+  padding-right: 6px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+}
+
+.ide-gutter-ln.has-error {
+  background: rgba(239, 68, 68, 0.28);
+  color: #fca5a5;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ide-gutter-ln.has-warn {
+  background: rgba(245, 158, 11, 0.24);
+  color: #fcd34d;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ide-textarea {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--code-text);
+  padding: 12px 14px;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 22px;
+  white-space: pre;
+  overflow: auto;
+  tab-size: 4;
+}
+
+.run-panel {
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  padding: 14px 16px;
+  margin: 12px 0 14px;
+}
+
+.run-panel.ok {
+  border-color: var(--success);
+  background: var(--success-soft);
+}
+
+.run-panel.err {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.run-panel.partial {
+  border-color: var(--warning);
+  background: var(--warning-soft);
+}
+
+.run-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.diag-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.diag-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--danger);
+  border-radius: 9px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+.diag-item.warning {
+  border-left-color: var(--warning);
+}
+
+.diag-item-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.diag-line-btn {
+  border: 1px solid var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.diag-item.warning .diag-line-btn {
+  border-color: var(--warning);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.diag-line-btn:hover {
+  filter: brightness(0.92);
+}
+
+.stdout-box {
+  background: var(--code-bg);
+  color: #a7f3d0;
+  border: 1px solid var(--code-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-top: 10px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+
+/* Deep Final Review Study Guide */
+.deep-unit-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.deep-sec {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 15px;
+  margin-top: 10px;
+}
+
+.deep-sec-title {
+  font-weight: 750;
+  font-size: 14.5px;
+  color: var(--primary);
+  margin-bottom: 6px;
+}
+
+.deep-sec ul {
+  margin: 0;
+  padding-left: 19px;
+  font-size: 13.5px;
+  line-height: 1.75;
+}
+
+.deep-sec li {
+  margin-bottom: 5px;
+}
+
+.playbook-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 14px;
+}
+
 /* Responsive */
 @media (max-width: 960px) {
   .plan-grid, .tpl-grid {
