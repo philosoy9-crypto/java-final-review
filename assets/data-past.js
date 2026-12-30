@@ -25,6 +25,11 @@
   ];
 
   DATA.pastTraceability = [
+    { no: '选 5', summary: 'public class Book {} 的正确源文件名', unit: '第二知识单元', lesson: 'L02', ref: '第2讲 §1.4.7 & review-a §3', point: 'public 类名必须与 .java 文件名完全一致（Book.java）', qid: 'PAST-B05' },
+    { no: '选 6', summary: 'int a=5; int b=a++ + 2; 输出 a 与 b', unit: '第二知识单元', lesson: 'L02', ref: '第2讲 §3.3.2 & review-a §7', point: '后置自增先取值参与运算再自增（a: 6, b: 7）', qid: 'PAST-B06' },
+    { no: '选 7', summary: 'int a=3, b=5; int c = a > b ? a : b;', unit: '第二知识单元', lesson: 'L02', ref: '第2讲 §3.5.2', point: '三目条件运算符求较大值（5）', qid: 'PAST-B07' },
+    { no: '选 8', summary: 'for (1..5) if (i==3) continue; sum+=i;', unit: '第二知识单元', lesson: 'L02', ref: '第2讲 §4.4 & review-a §8', point: 'continue 跳过当前轮仍执行 i++（1+2+4+5=12）', qid: 'PAST-B08' },
+    { no: '选 9', summary: 'for (i=0; i<100; i+=2) { i++; } 输出 i', unit: '第二知识单元', lesson: 'L02', ref: '第2讲 §4.3', point: '每轮总增 3，i=99 进入后 i++=100 再 i+=2 得 102', qid: 'PAST-B09' },
     { no: '选 10', summary: '结构化程序设计的三种基本结构', unit: '第二知识单元', lesson: 'L02', ref: '第2讲 §4.1 & review-a §8', point: '顺序、选择、循环三种基本流程结构', qid: 'PAST-01' },
     { no: '选 11', summary: '关于 Java 数组的正确说法', unit: '第二知识单元', lesson: 'L02', ref: '第2讲 §5 & review-a §9', point: '数组定长、下标从 0 起、元素声明类型一致', qid: 'PAST-02' },
     { no: '选 12', summary: 'String s = "Java"; 的 s.length()', unit: '第四知识单元', lesson: 'L07', ref: '第7讲 §3.1 & review-a §10', point: 'length() 返回字符数 4，无结束符', qid: 'PAST-03' },
@@ -32,8 +37,8 @@
     { no: '选 14', summary: '类声明中引出实现接口的关键字', unit: '第三知识单元', lesson: 'L06', ref: '第6讲 §11.3 & review-a §16', point: 'implements 实现接口 vs extends 继承父类', qid: 'PAST-05' },
     { no: '选 15', summary: 'Java 异常处理机制的正确说法', unit: '第五知识单元', lesson: 'L09', ref: '第9讲 §1.3 & review-a §18', point: '可捕获处理、不限 main、不重跑出错句', qid: 'PAST-06' },
     { no: '选 16', summary: 'Vector<String> 存 A/B/C 调 get(0)', unit: '第四知识单元', lesson: 'L07', ref: '第7讲 §2 & review-a §17', point: 'Vector 下标从 0 起，get(0) 返回 "A"', qid: 'PAST-07' },
-    { no: '选 17', summary: '按字符从文本文件读取数据选用类', unit: '第五知识单元', lesson: 'L10', ref: '第10讲 §5.2 & review-a §21', point: 'FileReader vs FileWriter / 字节流区分', qid: 'PAST-08' },
-    { no: '选 18', summary: 'int[] a = {...}; a[1] = ?; 修改元素', unit: '第二知识单元', lesson: 'L02', ref: '第2讲 §5 & review-a §9', point: '下标从 0 起，a[1] 修改第 2 个元素', qid: 'PAST-09' },
+    { no: '选 17', summary: '按字节从文件中读取数据应选用的类', unit: '第五知识单元', lesson: 'L10', ref: '第10讲 §5.1 & review-a §21', point: 'FileInputStream 字节输入流（区分 FileReader 字符读）', qid: 'PAST-08' },
+    { no: '选 18', summary: 'int[] a = {2, 4, 6}; a[1] = 9; 修改元素', unit: '第二知识单元', lesson: 'L02', ref: '第2讲 §5 & review-a §9', point: '下标从 0 起，a[1] 修改第 2 个元素得 2, 9, 6', qid: 'PAST-09' },
     { no: '选 19', summary: '创建 Account 对象并赋给变量 a', unit: '第三知识单元', lesson: 'L03', ref: '第3讲 §2.4.1', point: 'new Account() 实例化 vs 仅声明 / null', qid: 'PAST-10' },
     { no: '选 20', summary: '仅允许在声明类内部调用的修饰符', unit: '第三知识单元', lesson: 'L04', ref: '第4讲 §4.2 & review-a §15', point: 'private 仅本类内部可见', qid: 'PAST-11' },
     { no: '填 1', summary: 'Java 中的“简洁与”运算符', unit: '第二知识单元', lesson: 'L02', ref: '第2讲 §3.5', point: '短路逻辑与 &&', qid: 'PAST-12' },
@@ -46,10 +51,10 @@
     { no: '填 8', summary: '单精度浮点型的关键字', unit: '第二知识单元', lesson: 'L02', ref: '第2讲 §2.1', point: '单精度 float vs 双精度 double', qid: 'PAST-19' },
     { no: '填 9', summary: '布尔值 true 的相反值', unit: '第二知识单元', lesson: 'L02', ref: '第2讲 §2.1 & review-a §6', point: 'boolean 相反值 false', qid: 'PAST-20' },
     { no: '填 10', summary: '存储单个字符的基本数据类型', unit: '第二知识单元', lesson: 'L02', ref: '第2讲 §2.1', point: '字符基本类型 char', qid: 'PAST-21' },
-    { no: '简 1', summary: '重度虚焦（两问式概念对比题）', unit: '第一/三单元', lesson: 'L01', ref: '第1讲 §2.1 或 第3讲 §2.4', point: '高概率：JDK/JRE/JVM 或 构造 vs 普通方法', qid: 'REV-S1' },
+    { no: '简 1', summary: 'Java 构造方法的名称和返回类型规定及创建对象时的作用', unit: '第三知识单元', lesson: 'L03', ref: '第3讲 §2.4.2 & review-a §12', point: '与类同名 + 无返回类型（禁 void） + 对象初始化', qid: 'PAST-21B' },
     { no: '简 2', summary: '什么是方法重写？父子类例子、签名要求与作用', unit: '第三知识单元', lesson: 'L06', ref: '第5讲 §2 & 第6讲 §3.1', point: '定义 + 举例 + 同名同参权限不缩 + 运行期多态', qid: 'PAST-22' },
     { no: '简 3', summary: '保存文本：字符/字节输出流区别、举类、关闭原因', unit: '第五知识单元', lesson: 'L10', ref: '第10讲 §1–2, §5.2 & review-a §21', point: '编码字符 vs 原始字节 + FileWriter + flush/close 防丢数据与泄漏', qid: 'PAST-23' },
-    { no: '阅 1', summary: 'for-each 累加 if (value > 4) 及改 >= 4', unit: '第二知识单元', lesson: 'L02', ref: '第2讲 §4.3 & review-a §23–24', point: '循环筛选追踪 + > 与 >= 边界变式', qid: 'PAST-24' },
+    { no: '阅 1', summary: 'values={2,5,4,7} 累加 if (value > 4) 及改 >= 4', unit: '第二知识单元', lesson: 'L02', ref: '第2讲 §4.3 & review-a §23–24', point: '依次加 5,7 得 12；改 >=4 后多加 4 得 16', qid: 'PAST-24' },
     { no: '阅 2', summary: 'Animal/Dog 重写 speak() 与声明/实际类型', unit: '第三知识单元', lesson: 'L06', ref: '第6讲 §3, §5 & review-a §14, §32', point: '声明类型 Animal、实际类型 Dog，执行 Dog.speak()', qid: 'PAST-25' },
     { no: '阅 3', summary: 'x=10, y=0 try-catch 除零异常输出与原因', unit: '第五知识单元', lesson: 'L09', ref: '第9讲 §1.2–1.3 & review-a §18–20', point: 'x/y 抛 ArithmeticException，catch 捕获后继续输出 done', qid: 'PAST-26' },
     { no: '设 1', summary: 'public static int sumPositive(int[] values)（15分）', unit: '第二知识单元', lesson: 'L02', ref: '第2讲 §4–5 & review-a §25–26', point: '数组大于 0 元素求和，空或无正数返 0', qid: 'PAST-27' },
@@ -57,6 +62,7 @@
   ];
 
   DATA.downloads = [
+    { name: '🔥 最新 B 卷高清完整精讲版（第2-8页·33题）', file: '北方工业大学Java真题模拟（B卷·第2-8页）完整精讲版.docx', fmt: 'DOCX', desc: '高清重拍最全版：补齐选5-9、更正选17、还原简答1与阅读1精确数组，含逐题步骤解析与知识点' },
     { name: '往年真题原题版（无解析·闭卷练习）', file: '往年真题原题版（无解析·第3-8页）.docx', fmt: 'DOCX', desc: '纯净无剧透原题卷，带答题框区，可直接打印闭卷自测' },
     { name: '往年真题提取与参考解析（打印版）', file: '往年真题提取与参考解析（第3-8页）.pdf', fmt: 'PDF', desc: '10 页 A4 精排，带页码与语法高亮深色 Java 代码块' },
     { name: '往年真题提取与参考解析（Word版）', file: '往年真题提取与参考解析（第3-8页）.docx', fmt: 'DOCX', desc: '可编辑 Word 文档，方便后续补充缺页笔记' },
@@ -65,7 +71,52 @@
   ];
 
   const pastAndBlueprintQs = [
-    // ==================== PAST: 往年真题演练（28 题） ====================
+    // ==================== PAST: 往年真题演练 B卷 第2-8页（33道原题 + 1道25分压轴预判 = 34题） ====================
+    {
+      id: 'PAST-B05', chapter: 'PAST', type: 'single', difficulty: 1,
+      source: '往年真题 B卷 第2页 选5 · 第二单元 第2讲 §1.4.7',
+      prompt: '【真题原题 · 选5】将以下代码保存为 Java 源文件，正确的文件名是（　　）',
+      code: 'public class Book {\n}',
+      options: ['Book.java', 'Notebook.java', 'Books.java', 'Book.class'],
+      answer: 0,
+      explanation: '源文件中声明了 `public class Book`，文件名（去掉 `.java`）必须与 `public` 类名完全一致且区分大小写，因此必须是 `Book.java`；`.class` 是编译产物后缀。'
+    },
+    {
+      id: 'PAST-B06', chapter: 'PAST', type: 'single', difficulty: 2,
+      source: '往年真题 B卷 第2页 选6 · 第二单元 第2讲 §3.3.2',
+      prompt: '【真题原题 · 选6】以下程序段的输出为（　　）',
+      code: 'int a = 5;\nint b = a++ + 2;\nSystem.out.print("a: " + a + ", b: " + b);',
+      options: ['a: 5, b: 7', 'a: 6, b: 7', 'a: 6, b: 8', 'a: 7, b: 7'],
+      answer: 1,
+      explanation: '后置自增 `a++` 先交出旧值 `5` 参与加法得 `b = 5 + 2 = 7`，同时将 `a` 自增为 `6`，因此输出 `a: 6, b: 7`。'
+    },
+    {
+      id: 'PAST-B07', chapter: 'PAST', type: 'single', difficulty: 1,
+      source: '往年真题 B卷 第2页 选7 · 第二单元 第2讲 §3.5.2',
+      prompt: '【真题原题 · 选7】以下程序段的输出为（　　）',
+      code: 'int a = 3;\nint b = 5;\nint c = a > b ? a : b;\nSystem.out.println(c);',
+      options: ['3', '5', '8', '0'],
+      answer: 1,
+      explanation: '条件 `3 > 5` 为 `false`，三目运算符取冒号右侧的值 `b`，即输出 `5`。'
+    },
+    {
+      id: 'PAST-B08', chapter: 'PAST', type: 'single', difficulty: 1,
+      source: '往年真题 B卷 第2页 选8 · 第二单元 第2讲 §4.4',
+      prompt: '【真题原题 · 选8】以下程序段的输出为（　　）',
+      code: 'int sum = 0;\nfor (int i = 1; i <= 5; i++) {\n    if (i == 3) {\n        continue;\n    }\n    sum += i;\n}\nSystem.out.println(sum);',
+      options: ['3', '8', '12', '15'],
+      answer: 2,
+      explanation: '`i == 3` 时执行 `continue` 跳过本轮累加但仍执行 `i++`，累加结果为 `1 + 2 + 4 + 5 = 12`。'
+    },
+    {
+      id: 'PAST-B09', chapter: 'PAST', type: 'single', difficulty: 2,
+      source: '往年真题 B卷 第2页 选9 · 第二单元 第2讲 §4.3',
+      prompt: '【真题原题 · 选9（高频陷阱）】以下程序段的输出为（　　）',
+      code: 'int i;\nfor (i = 0; i < 100; i += 2) {\n    i++;\n}\nSystem.out.println(i);',
+      options: ['0', '100', '101', '102'],
+      answer: 3,
+      explanation: '每轮循环体 `i++` 加 1，步进 `i += 2` 再加 2，总增量 +3，条件检查序列为 `0, 3, ..., 96, 99`。当 `i = 99`（< 100）进入最后一轮：`i++` 得 `100`，回到 `for` 头部执行 `i += 2` 得 `102`，随后 `102 < 100` 为假退出，最终输出 `102`！'
+    },
     {
       id: 'PAST-01', chapter: 'PAST', type: 'single', difficulty: 1,
       source: '往年真题 第3页 选10 · 第二单元 第2讲 §4.1',
@@ -144,17 +195,17 @@
     },
     {
       id: 'PAST-08', chapter: 'PAST', type: 'single', difficulty: 1,
-      source: '往年真题 第4页 选17 · 第五单元 第10讲 §5.2',
-      prompt: '【真题还原 · 选17】要按字符从文本文件中读取数据，应选择下列哪个类？（　　）',
+      source: '往年真题 B卷 第4页 选17 · 第五单元 第10讲 §5.1',
+      prompt: '【真题原题 · 选17】如果要按字节从文件中读取数据，应选择（　　）',
       options: ['FileWriter', 'FileOutputStream', 'FileReader', 'FileInputStream'],
-      answer: 2,
-      explanation: '四大文件流辨析：`FileReader` 字符读、`FileWriter` 字符写、`FileInputStream` 字节读、`FileOutputStream` 字节写。'
+      answer: 3,
+      explanation: '抓关键词「按字节」+「读取」：`Stream` 为字节流、`Input` 为输入读取，因此选 `FileInputStream`（`FileReader` 是按字符读文本）。'
     },
     {
       id: 'PAST-09', chapter: 'PAST', type: 'single', difficulty: 1,
-      source: '往年真题 第4页 选18（数字示范版） · 第二单元 第2讲 §5',
-      prompt: '【真题还原 · 选18】已知 `int[] a = {2, 4, 6};`，执行 `a[1] = 9;` 后，`a` 中元素的值依次为（　　）',
-      options: ['2, 9, 6', '9, 4, 6', '2, 4, 9', '9, 9, 6'],
+      source: '往年真题 B卷 第4页 选18 · 第二单元 第2讲 §5',
+      prompt: '【真题原题 · 选18】给定 `int[] a = {2, 4, 6};`，执行 `a[1] = 9;` 后，`a` 中元素的顺序为（　　）',
+      options: ['2, 9, 6', '9, 4, 6', '2, 4, 9', '2, 4, 6'],
       answer: 0,
       explanation: '数组下标从 0 开始，`a[0]=2`、`a[1]=4`、`a[2]=6`。执行 `a[1] = 9` 后仅修改第 2 个元素，结果为 `2, 9, 6`。'
     },
@@ -272,7 +323,20 @@
       explanation: '`char` 是用于存储单个 Unicode 字符（16 位）的基本数据类型。'
     },
 
-    // Real Exam Short-Answer Q2 & Q3
+    // Real Exam Short-Answer Q1, Q2 & Q3
+    {
+      id: 'PAST-21B', chapter: 'PAST', type: 'short', difficulty: 2,
+      source: '往年真题 B卷 第5页 简1（5分） · 第三单元 第3讲 §2.4.2',
+      prompt: '【真题简答 · 第1题（5分）】Java 构造方法的名称和返回类型各有什么规定？创建对象时，构造方法主要用来做什么？',
+      placeholder: '按「名称规定 → 返回类型规定 → 创建对象时的主要作用」分条作答...',
+      checklist: [
+        '【名称规定 1.5分】构造方法的方法名必须与所在类的类名完全一致（严格区分大小写）',
+        '【返回类型规定 1.5分】构造方法不声明任何返回类型，连 void 也不能写（写了返回类型会变成普通方法）',
+        '【主要作用 2分】在使用 new 创建对象时由系统自动调用，主要用来完成新对象的初始化工作（为成员变量赋初值、建立合法初始状态）'
+      ],
+      modelAnswer: '1. 名称规定：构造方法的方法名必须与所在类的类名完全一致（区分大小写）。\n2. 返回类型规定：构造方法不能声明任何返回类型，连 void 也不能写（如果写了 void 或其他返回类型，编译器会把它视为普通方法而非构造方法）。\n3. 主要作用：在使用 new 创建对象时由系统自动调用，主要用来完成新对象的初始化工作（如为字段赋初值、校验初始参数并建立对象合法的初始状态）。',
+      explanation: '审题精准拆出三问（名称规定 + 返回类型规定 + 作用），分条答满即可稳拿 5 分！'
+    },
     {
       id: 'PAST-22', chapter: 'PAST', type: 'short', difficulty: 2,
       source: '往年真题 第5页 简2（5分） · 第三单元 第5–6讲',
@@ -305,17 +369,17 @@
     // Real Exam Code Reading Q1, Q2, Q3
     {
       id: 'PAST-24', chapter: 'PAST', type: 'code_output', difficulty: 2,
-      source: '往年真题 第6页 阅1（5分，数组示范版） · 第二单元 第2讲',
-      prompt: '【真题阅读 · 第1题（5分）】按示范数组 `{2, 4, 6, 5}`，写出：(1) 原条件 `value > 4` 下的输出；(2) 把条件改为 `value >= 4` 后的输出（两个数字用 `,` 或 `/` 分隔）：',
-      code: 'int[] values = {2, 4, 6, 5};\nint total = 0;\nfor (int value : values) {\n    if (value > 4) { // 第(2)问改为 value >= 4\n        total += value;\n    }\n}\nSystem.out.println(total);',
-      expected: ['11,15', '11, 15', '11 / 15', '11/15', '11 15'],
-      displayAnswer: '11, 15',
+      source: '往年真题 B卷 第6页 阅1（5分） · 第二单元 第2讲',
+      prompt: '【真题阅读 · 第1题（5分）】阅读下列代码，写出：(1) 原条件 `value > 4` 下的输出；(2) 把判断条件改成 `value >= 4` 后的输出（两个数字用 `,` 或 `/` 分隔），并默答实际加入元素顺序：',
+      code: 'int[] values = {2, 5, 4, 7};\nint total = 0;\nfor (int value : values) {\n    if (value > 4) { // 第(2)问改为 value >= 4\n        total += value;\n    }\n}\nSystem.out.println(total);',
+      expected: ['12,16', '12, 16', '12 / 16', '12/16', '12 16'],
+      displayAnswer: '12, 16',
       placeholder: '请输入输出结果（多行可换行或用 / 分隔）',
       trace: [
-        '原条件 `value > 4`：依次检查 2（跳过）、4（4 > 4 为假，跳过）、6（加入，total=6）、5（加入，total=11）。加入顺序：6, 5；输出 `11`。',
-        '改为 `value >= 4`：元素 4 也满足条件被加入（加入顺序：4, 6, 5），输出 `4 + 6 + 5 = 15`。'
+        '原条件 `value > 4`：依次检查 2（跳过）、5（加入，total=5）、4（4 > 4 为假，跳过）、7（加入，total=12）。加入顺序：5, 7；输出 `12`。',
+        '改为 `value >= 4`：元素 4 也满足条件被加入（加入顺序：5, 4, 7），输出 `5 + 4 + 7 = 16`。'
       ],
-      explanation: '此类阅读题必考 `>` 与 `>=`（或带/去 `break`）的临界元素变化，答题时务必按顺序写出被加入的元素清单！'
+      explanation: '此类阅读题必考 `>` 与 `>=` 的临界元素变化：原题数组 `{2, 5, 4, 7}` 中 `4` 恰好是临界值，按顺序写出 `5, 7` → `12` 与改写后的 `16` 即可拿满 5 分！'
     },
     {
       id: 'PAST-25', chapter: 'PAST', type: 'code_output', difficulty: 2,

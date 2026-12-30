@@ -937,7 +937,7 @@
           <h1 class="page-title">🗺 往年真题考点溯源、考频热力图 &amp; 资料下载</h1>
           <p class="page-desc">基于北方工业大学往年期末真题（第 3～8 页）与 review-a 提炼的 100 分命题蓝图，一键直达对应习题与 Word/PDF 资料。</p>
         </div>
-        <button class="btn btn-primary" id="bpGoPastBtn">🔥 进入往年真题演练（28题）</button>
+        <button class="btn btn-primary" id="bpGoPastBtn">🔥 进入往年真题演练（34题）</button>
       </div>
 
       <section class="card">
